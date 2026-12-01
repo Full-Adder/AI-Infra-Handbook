@@ -28,7 +28,13 @@ import Note from '../../components/Note.astro';
 
 LoRA 的假设是：**微调需要的修改量 ΔW 是“低秩”的**，可以写成两个瘦长矩阵的乘积：
 
-<div class="ai-formula">Δ<i>W</i> = <i>A</i> · <i>B</i>，　<i>A</i>: d<sub>in</sub> × r，　<i>B</i>: r × d<sub>out</sub></div>
+
+
+$$
+ΔW = A \cdot B,\text{ }A: d_{\mathrm{in}} \times r,\text{ }B: r \times d_{\mathrm{out}}
+$$
+
+
 
 r 叫**秩**（rank），远小于 d，常用 8、16、64。第 40 讲的 MLA 用的也是“先压到低维、再展开”的同一个想法。前向计算时，原来的 W 冻结不动，旁边多走一条“小路”：
 

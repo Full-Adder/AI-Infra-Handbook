@@ -57,9 +57,27 @@ import Note from '../../components/Note.astro';
 
 因此，哈希必须是**链式**（Chained）的：
 
-<div class="ai-formula">`hash_0 = H(None, tokens[0:16], extra)`</div>
-<div class="ai-formula">`hash_1 = H(hash_0, tokens[16:32], extra)`</div>
-<div class="ai-formula">`hash_2 = H(hash_1, tokens[32:48], extra)`</div>
+
+
+$$
+`\text{hash}_{0} = H(\text{None}, \text{tokens}[0:16], \text{extra})`
+$$
+
+
+
+
+$$
+`\text{hash}_{1} = H(\text{hash}_{0}, \text{tokens}[16:32], \text{extra})`
+$$
+
+
+
+
+$$
+`\text{hash}_{2} = H(\text{hash}_{1}, \text{tokens}[32:48], \text{extra})`
+$$
+
+
 
 每一块的哈希输入，严格包含了**前一块的哈希输出**加上**当前块的 16 个 token**。
 

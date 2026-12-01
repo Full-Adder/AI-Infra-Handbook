@@ -76,7 +76,13 @@ import Note from '../../components/Note.astro';
 
 只看命中率或只看负载都不够，要比的是**首 token 什么时候出来**。设 GPU 最早能开始算的时刻是 Q（排队），状态准备好的时刻是 R（取回 KV 的时间），状态好了之后还要算 C。如果取回可以和排队同时进行，
 
-<div class="ai-formula">首 token = max(Q, R) + C</div>
+
+
+$$
+\text{首}\text{token}= \text{max}(Q, R) + C
+$$
+
+
 
 依赖关系很重要：Q = 80 ms、取回 60 ms、计算 10 ms，取回和排队同时进行只要 **90 ms**；等 GPU 空了才开始取回就要 **150 ms**。同样的计算、同样的字节，差了 60 ms。所以好的系统在请求还在排队时就开始取回它要的 KV。
 

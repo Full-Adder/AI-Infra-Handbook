@@ -51,7 +51,13 @@ NVIDIA 的 NCCL、AMD 的 RCCL、华为的 HCCL 等通信库，提供的就是�
 
 注意这两步连起来：先 Reduce-Scatter，再 All-Gather，结果恰好就是 All-Reduce。
 
-<div class="ai-formula">All-Reduce = Reduce-Scatter + All-Gather</div>
+
+
+$$
+\text{All}-\text{Reduce}= \text{Reduce}-\text{Scatter}+ \text{All}-\text{Gather}
+$$
+
+
 
 这不只是一个巧合。下一讲会看到，最高效的 All-Reduce 实现就是这么做的；而且很多场景里，我们其实只需要其中一半。比如 ZeRO（第 103 讲）只需要每张卡拿到自己负责的那部分梯度，用 Reduce-Scatter 就够了，省掉一半通信；用到参数时，再用 All-Gather 临时拼出完整的。
 

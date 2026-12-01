@@ -57,7 +57,13 @@ n = 1000、每块 256 个线程时，要 ⌈1000 / 256⌉ = 4 个块，一共 10
 
 块和网格都可以是二维、三维的，处理矩阵时很方便。一个 M × N 的矩阵，每个线程负责一个元素，块取 16 × 16 个线程，网格就是 ⌈M / 16⌉ × ⌈N / 16⌉ 个块。线程用两个下标定位：
 
-<div class="ai-formula">row = blockIdx.y × blockDim.y + threadIdx.y，　col = blockIdx.x × blockDim.x + threadIdx.x</div>
+
+
+$$
+\text{row}= \text{blockIdx}.y \times \text{blockDim}.y + \text{threadIdx}.y,\text{ }\text{col}= \text{blockIdx}.x \times \text{blockDim}.x + \text{threadIdx}.x
+$$
+
+
 
 20 × 30 的矩阵、16 × 16 的块，网格是 2 × 2 个块；块 (1, 1) 里的线程 (2, 13) 负责第 18 行、第 29 列。
 
@@ -140,7 +146,13 @@ C = A · B，A、B 都是 K × K 的方阵（第 13 讲）。最直接的写法�
 
 再看块的大小对显存读写的影响。拿 Qwen3-8B 的一个 FFN 投影：C = A·W，A 是 [1024, 4096]，W 是 [4096, 12288]，BF16。三份矩阵各读写一次只要 128 MiB。可如果每个输出块各自读自己的输入，N 方向有 N/t 个列块，每个都要把 A 读一遍；M 方向有 M/t 个行块，每个都要把 W 读一遍：
 
-<div class="ai-formula">读写量 = 2MK · N/t + 2KN · M/t + 2MN</div>
+
+
+$$
+\text{读写量}= 2\text{MK}\cdot N/t + 2\text{KN}\cdot M/t + 2\text{MN}
+$$
+
+
 
 | 输出块 | 局部存储（K 步 32） | 读写量 | 算术强度 |
 | --- | --- | --- | --- |
@@ -168,7 +180,13 @@ C = A · B，A、B 都是 K × K 的方阵（第 13 讲）。最直接的写法�
 
 先搬后算，四块要 4 × (1.29 + 0.28) = 6.28 μs。用两个缓冲槽：算槽 A 里的块时，搬下一块进槽 B，交替使用。总时间是
 
-<div class="ai-formula">T = t_搬 + (n − 1) × max(t_搬, t_算) + t_算 = 1.29 + 3 × 1.29 + 0.28 = 5.44 μs</div>
+
+
+$$
+T = t_{\text{搬}} + (n - 1) \times \text{max}(t_{\text{搬}}, t_{\text{算}}) + t_{\text{算}} = 1.29 + 3 \times 1.29 + 0.28 = 5.44 μs
+$$
+
+
 
 只少了 13%：搬移首尾相接，计算单元只有约两成时间在干活。这时再加第三个槽也没用（CUTLASS 把槽数叫 stage 数），只能减少每块要搬的字节，比如把块做大。
 

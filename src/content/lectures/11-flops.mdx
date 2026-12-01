@@ -33,7 +33,13 @@ import Note from '../../components/Note.astro';
 
 两者相除，就是不考虑任何等待时的理想计算时间：
 
-<div class="ai-formula">理想时间 ≈ 计算量（FLOPs）÷ 算力（FLOPS）</div>
+
+
+$$
+\text{理想时间}\approx \text{计算量}(\text{FLOPs})\div \text{算力}(\text{FLOPS})
+$$
+
+
 
 之所以说是“理想”，是因为硬件很少能一直满负荷计算，第 62 讲会讲清楚它为什么经常吃不饱、实际能发挥出多少成。
 
@@ -45,7 +51,13 @@ import Note from '../../components/Note.astro';
 
 实际估算时，为了方便，通常把**一次乘法加一次加法（一次乘加）算成 2 次运算**，于是整个矩阵乘法的计算量就是：
 
-<div class="ai-formula">[m, k] @ [k, n] 的计算量 ≈ 2 · m · n · k FLOPs</div>
+
+
+$$
+[m, k] @ [k, n] \text{的计算量}\approx 2 \cdot m \cdot n \cdot k \text{FLOPs}
+$$
+
+
 
 TinyLM 这一例是 2 × 4 × 4 × 4 = **128**。和精确的 112 有一点点差别，那是因为每格少算了一次加法；当 k 变成几千（真实模型里的维度）时，4096 和 4095 的这点差别完全可以忽略。而且硬件做乘加时通常是“乘完直接加到累加器里”，累加器从 0 开始加，确实刚好是 k 次加法。
 
@@ -61,7 +73,13 @@ TinyLM 这一例是 2 × 4 × 4 × 4 = **128**。和精确的 112 有一点点�
 
 大模型的计算几乎全在线性层的矩阵乘法里。当模型处理 1 个 token（m = 1）时，它的向量 `[1, d]` 乘以一个 `[d, d_out]` 的权重矩阵，套用 2mnk 就是 2 × 1 × d × d<sub>out</sub> 次运算。而 d × d<sub>out</sub> 正好就是这个权重矩阵的参数个数！所以：
 
-<div class="ai-formula">1 个 token 经过一个权重矩阵 ≈ 2 × 这个矩阵的参数量</div>
+
+
+$$
+1 \text{个}\text{token}\text{经过一个权重矩阵}\approx 2 \times \text{这个矩阵的参数量}
+$$
+
+
 
 把模型里所有的权重矩阵加起来：**1 个 token 前向走一遍，约 2N 次运算**，N 是模型的参数量（嵌入表除外，因为查嵌入表只是按编号取一行，不做乘法）。
 

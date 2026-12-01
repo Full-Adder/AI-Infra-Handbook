@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 第 28 讲的多头注意力里，每个头都有自己的 q、k、v，这叫 **MHA**（Multi-Head Attention，多头注意力）。如果 Llama-3-8B 用 MHA，32 个头每个都有自己的 k、v，每个 token 的 KV Cache 是：
 
-<div class="ai-formula">2（k 和 v）× 32 层 × 32 个头 × 128 维 × 2 字节 = 512 KiB</div>
+
+
+$$
+2(k \text{和}v)\times 32 \text{层}\times 32 \text{个头}\times 128 \text{维}\times 2 \text{字节}= 512 \text{KiB}
+$$
+
+
 
 一个 8192 token 的请求是 4 GiB；16 个这样的请求就是 64 GiB，是模型权重（约 15 GiB）的四倍多。一张 80 GB 的卡，放下权重以后，只能勉强塞下十几个这样的请求。
 
@@ -42,7 +48,13 @@ import Note from '../../components/Note.astro';
 
 2023 年的 **GQA**（Grouped-Query Attention，分组查询注意力）取了一个折中：把查询头**分成几组，每组共用一组 K、V**。Llama-3-8B 把 32 个查询头分成 8 组，每组 4 个头共用一组 k、v，所以是“8 个 KV 头”。
 
-<div class="ai-formula">MHA：n<sub>kv</sub> = n<sub>h</sub>　　GQA：1 &lt; n<sub>kv</sub> &lt; n<sub>h</sub>　　MQA：n<sub>kv</sub> = 1</div>
+
+
+$$
+\text{MHA}:n_{\mathrm{kv}} = n_{h}\text{ }\text{GQA}:1 < n_{\mathrm{kv}} < n_{h}\text{ }\text{MQA}:n_{\mathrm{kv}} = 1
+$$
+
+
 
 MHA 和 MQA 是 GQA 的两个极端。GQA 论文的实验显示，8 组左右时效果已经非常接近 MHA，而 KV Cache 只有 MHA 的 1/4，速度接近 MQA。今天的主流开源模型（Llama-2-70B 起的 Llama 系列、Qwen、Mistral 等）几乎都用 GQA。
 

@@ -42,7 +42,13 @@ import Note from '../../components/Note.astro';
 
 气泡占比有一个简洁的公式：
 
-<div class="ai-formula">气泡占比 = (p − 1) ÷ (m + p − 1)</div>
+
+
+$$
+\text{气泡占比}= (p - 1) \div (m + p - 1)
+$$
+
+
 
 p 是段数，m 是微批次数。微批次越多，灌满和排空的那一小段相对越短。所以流水并行要求 m 远大于 p。
 

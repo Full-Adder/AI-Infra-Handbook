@@ -40,7 +40,13 @@ import Note from '../../components/Note.astro';
 
 做法很简单：在 softmax **之前**，把分数矩阵里“j > i”的那些位置（第 i 个词看排在它后面的第 j 个词），全部加上 −∞（代码里通常用一个极小的负数，比如 `-1e9` 或 `-inf`）：
 
-<div class="ai-formula"><i>A</i> = softmax(<i>QK</i><sup>T</sup> / √<i>d</i><sub>k</sub> + <i>M</i>)，　<i>M</i><sub>ij</sub> = 0（j ≤ i），−∞（j &gt; i）</div>
+
+
+$$
+A = \text{softmax}(\text{QK}^{T} / \sqrt{d_{k}} + M),\text{ }M_{\mathrm{ij}} = 0(j \le i),-∞(j > i)
+$$
+
+
 
 e<sup>−∞</sup> = 0，所以 softmax 之后，这些位置的权重恰好是 0，其余位置的权重自动重新归一，加起来仍然是 1。被保留的是矩阵的**下三角**（含对角线），所以也叫下三角掩码。
 

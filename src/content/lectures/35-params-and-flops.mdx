@@ -28,7 +28,13 @@ import Note from '../../components/Note.astro';
 
 **每层的注意力。***W*<sub>q</sub> 和 *W*<sub>o</sub> 都是 d × d。*W*<sub>k</sub>、*W*<sub>v</sub> 的输出宽度是 kv = (d / n<sub>h</sub>) × n<sub>kv</sub>：每个 KV 头和查询头一样宽，但只有 n<sub>kv</sub> 个（第 39 讲的 GQA；没有 GQA 时 n<sub>kv</sub> = n<sub>h</sub>，kv = d）。所以
 
-<div class="ai-formula">注意力 = 2d² + 2·d·kv</div>
+
+
+$$
+\text{注意力}= 2d^{2} + 2\cdotd\cdotkv
+$$
+
+
 
 **每层的 FFN。**两个矩阵（ReLU 版本）是 2·d·d<sub>ff</sub>，三个矩阵（SwiGLU 版本，第 38 讲）是 3·d·d<sub>ff</sub>。
 
@@ -38,7 +44,13 @@ import Note from '../../components/Note.astro';
 
 合起来：
 
-<div class="ai-formula">N = V·d + L × (注意力 + FFN + 2d) + d + V·d</div>
+
+
+$$
+N = V\cdotd + L \times (\text{注意力}+ \text{FFN}+ 2d) + d + V\cdotd
+$$
+
+
 
 代入 Llama-3-8B（d = 4096，L = 32，n<sub>h</sub> = 32，n<sub>kv</sub> = 8，d<sub>ff</sub> = 14336，V = 128256，kv = 128 × 8 = 1024）：
 
@@ -60,7 +72,13 @@ import Note from '../../components/Note.astro';
 
 模型里除了嵌入表（它只是查表，不做乘法），其余参数都在矩阵乘法里，所以：
 
-<div class="ai-formula">矩阵乘法部分 ≈ 2 × (N − V·d)</div>
+
+
+$$
+\text{矩阵乘法部分}\approx 2 \times (N - V\cdotd)
+$$
+
+
 
 Llama-3-8B 是 2 × (80.3 亿 − 5.25 亿) ≈ 150 亿 FLOPs，即 15.01 GFLOPs。
 
@@ -70,7 +88,13 @@ Llama-3-8B 是 2 × (80.3 亿 − 5.25 亿) ≈ 150 亿 FLOPs，即 15.01 GFLOPs
 
 两项合起来每层 4·s·d，乘以 L 层就是 4·L·s·d：
 
-<div class="ai-formula">每 token 前向 ≈ 2 × (N − V·d) + 4·L·s·d</div>
+
+
+$$
+\text{每}\text{token}\text{前向}\approx 2 \times (N - V\cdotd) + 4\cdotL\cdots\cdotd
+$$
+
+
 
 第二项随上下文长度 s 增长。对 Llama-3-8B：
 

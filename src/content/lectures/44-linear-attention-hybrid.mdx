@@ -36,7 +36,13 @@ $$
 
 更妙的是，加上因果掩码后，它可以写成一个**循环递推**的形式。维护一个 d × d 的状态矩阵 *S*：每来一个 token，就把 φ(**k**<sub>t</sub>)<sup>T</sup>**v**<sub>t</sub> 累加进 *S*；输出就是用 φ(**q**<sub>t</sub>) 去“读”这个状态：
 
-<div class="ai-formula"><i>S</i><sub>t</sub> = <i>S</i><sub>t−1</sub> + φ(<b><i>k</i></b><sub>t</sub>)<sup>T</sup> <b><i>v</i></b><sub>t</sub>，　<b><i>o</i></b><sub>t</sub> ∝ φ(<b><i>q</i></b><sub>t</sub>) <i>S</i><sub>t</sub></div>
+
+
+$$
+S_{t} = S_{t-1} + φ(\mathbf{k}_{t})^{T} \mathbf{v}_{t},\text{ }\mathbf{o}_{t} ∝ φ(\mathbf{q}_{t}) S_{t}
+$$
+
+
 
 前面所有 token 的信息都被“压”进了这一个 d × d 的矩阵里。生成新 token 时，不需要回头看任何历史 token，只要更新一次状态、读一次状态，代价是 d<sup>2</sup>，和上下文长度完全无关。
 

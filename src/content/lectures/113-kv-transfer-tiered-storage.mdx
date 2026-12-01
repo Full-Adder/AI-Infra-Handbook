@@ -36,7 +36,13 @@ import Note from '../../components/Note.astro';
 
 两者都和 n 成正比。所以比较的是**每个 token**：读它的 KV 要多久，重算它要多久。两者相等时的存储带宽叫**分界带宽**：
 
-<div class="ai-formula">分界带宽 = 每 token 的 KV 字节数 ÷ 每 token 的重算时间</div>
+
+
+$$
+\text{分界带宽}= \text{每}\text{token}\text{的}\text{KV}\text{字节数}\div \text{每}\text{token}\text{的重算时间}
+$$
+
+
 
 比分界带宽快的存储，读回来更划算；比它慢的，不如重算。代码算了三个模型：
 
@@ -89,13 +95,25 @@ import Note from '../../components/Note.astro';
 
 换一个具体的例子：Qwen3-8B（每 token 144 KiB），一张 A100，按峰值 50% 计，重新 prefill 一段 8192 token 的前缀要 0.856 s（第 112 讲）。如果这张卡一直在做没有命中的 8K prefill，每 0.856 s 就产生一份 1.125 GiB 的 KV，产生速率
 
-<div class="ai-formula">r = 1.125 GiB ÷ 0.856 s ≈ 1.41 GB/s</div>
+
+
+$$
+r = 1.125 \text{GiB}\div 0.856 s \approx 1.41 \text{GB}/s
+$$
+
+
 
 注意，r 正是上一节的**分界带宽**：每 token 的 KV 字节数除以每 token 的重算时间。
 
 所有新 KV 都写进某一级、按先后淘汰时，容量为 C 的一级大约能保留最近 C ÷ r 秒内产生的 KV：HBM（扣掉权重约 63.6 GB）约 **45 s**，每卡 256 GiB 的主机内存约 **195 s**，一块 3.84 TB 的 SSD 约 **2721 s**（45 分钟）。反过来，同一前缀两次使用的间隔是 T，要让间隔 T 以内的复用都能命中，这一级的容量至少要
 
-<div class="ai-formula">C ≥ r × T</div>
+
+
+$$
+C \ge r \times T
+$$
+
+
 
 T 由谁发起下一轮决定。阿里云一项基于线上请求记录的研究发现：面向个人用户的对话里，80% 的复用发生在 10 分钟以内；面向企业的 API 调用里，80% 的复用发生在 10 秒以内。10 秒只要 14.1 GB，HBM 就够；10 分钟要约 **847 GB**，超过了每卡的主机内存，要加上 SSD。
 
@@ -105,7 +123,13 @@ T 由谁发起下一轮决定。阿里云一项基于线上请求记录的研究
 
 **保存也要花时间。**把一份 KV 存下来，将来复用 k 次，比每次都重算更快的条件是
 
-<div class="ai-formula">T_写 + k × T_读 < k × T_重算</div>
+
+
+$$
+T_{\text{写}} + k \times T_{\text{读}} < k \times T_{\text{重算}}
+$$
+
+
 
 经 25 GB/s 的链路，写、读各约 48.3 ms，复用一次就回本。链路降到 2 GB/s，读一次要 604 ms，要复用 3 次才回本。降到 10 GbE 的 1.25 GB/s，读一次 966 ms，已经比重算的 856 ms 还慢，怎么复用都不划算。临界点就是 r：链路比 GPU 产生 KV 的速度还慢，读回来就不如重算。
 
@@ -115,7 +139,13 @@ Transformer 是一层一层算的，第 i 层只用第 i 层的 KV。所以可�
 
 再进一步：在这个请求开始之前，利用上一个 batch 的执行时间，先把前面若干层读进显存里预留的缓冲区。缓冲区要装下的，正是读比算多出来的字节：
 
-<div class="ai-formula">缓冲 = 链路带宽 × (T_读 − T_算) = 25 GB/s × (48.3 − 30.9) ms ≈ 436 MB，即 14 层</div>
+
+
+$$
+\text{缓冲}= \text{链路带宽}\times (T_{\text{读}} - T_{\text{算}}) = 25 \text{GB}/s \times (48.3 - 30.9) \text{ms}\approx 436 \text{MB},\text{即}14 \text{层}
+$$
+
+
 
 提前读入 14 层，剩下 22 层的读取被计算完全盖住，总时间降到计算本身的 **30.9 ms**。新 token 达到约 400 个时，计算就长过读取，不需要缓冲。CachedAttention 在 LLaMA-13B 上实测，逐层预取让 prefill 缩短 35%，再加 15 层的缓冲区缩短 61%。
 

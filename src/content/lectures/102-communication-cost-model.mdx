@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 从一张卡向另一张卡发 m 个字节，耗时
 
-<div class="ai-formula">T = α + m / β</div>
+
+
+$$
+T = α + m / β
+$$
+
+
 
 - **α（延迟）**：不管消息多小都要付的固定代价。包括通信库准备和启动传输、硬件建立连接、数据经过交换机、对方确认收到……通常是几微秒到十几微秒。
 - **β（带宽）**：链路每秒能传多少字节。H100 机内的 NVLink 每个方向约 450 GB/s；跨机的 InfiniBand NDR 每张网卡 400 Gb/s，约 50 GB/s。
@@ -37,7 +43,13 @@ import Note from '../../components/Note.astro';
 
 α 和 β 哪个重要，取决于消息有多大。两项相等时，α = m/β，也就是
 
-<div class="ai-formula">m* = α · β</div>
+
+
+$$
+m* = α \cdot β
+$$
+
+
 
 比 m* 小的消息，时间主要花在延迟上；比 m* 大的消息，主要花在传数据上。
 
@@ -56,7 +68,13 @@ import Note from '../../components/Note.astro';
 
 一次集合通信由很多步组成，每一步都是一条（或很多条同时进行的）消息。把每一步的 α + m/β 加起来，就是整体的估算。上一讲的 Ring All-Reduce：
 
-<div class="ai-formula">T_ring = 2(p − 1) · (α + m / (p·β))　　= 2(p−1)·α（延迟项）+ 2(p−1)/p · m/β（带宽项）</div>
+
+
+$$
+T_{\text{ring}} = 2(p - 1) \cdot (α + m / (p\cdotβ))\text{ }= 2(p-1)\cdotα(\text{延迟项})+ 2(p-1)/p \cdot m/β(\text{带宽项})
+$$
+
+
 
 两项的平衡点和单条消息不同：Ring 有 2(p − 1) 次 α，延迟项被放大了。另一种思路是**一步到位**：在 NVSwitch 这样任意两张卡都直连的拓扑里，每张卡同时把另外 p − 1 张卡的数据读过来，自己加起来。只付一次 α，代价是每张卡要收 (p − 1)·m 的数据。小消息时它最快。
 

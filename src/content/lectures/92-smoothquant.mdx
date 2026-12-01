@@ -34,7 +34,13 @@ import Note from '../../components/Note.astro';
 
 看 Y = X · W 的一个元素：Y_ik = Σⱼ X_ij · W_jk。量化后，X_ij ≈ a · qx_ij，W_jk ≈ b · qw_jk，我们希望用整数做乘加，最后再乘一次 scale：
 
-<div class="ai-formula">Y_ik ≈ a · b · Σⱼ qx_ij · qw_jk</div>
+
+
+$$
+Y_{\text{ik}} \approx a \cdot b \cdot \sum_{j} \text{qx}_{\text{ij}} \cdot \text{qw}_{\text{jk}}
+$$
+
+
 
 这要求 a、b 在求和的过程中**不随 j 变化**，才能提到求和号外面。所以：
 
@@ -53,13 +59,25 @@ LLM.int8() 的做法是把离群通道拆出来，用 FP16 单独算，其余的
 
 用的还是上一讲 AWQ 那个等价变换：
 
-<div class="ai-formula">X · W = (X / s) · (s · W)，　第 j 个通道：激活除以 sⱼ，权重的第 j 行乘以 sⱼ</div>
+
+
+$$
+X \cdot W = (X / s) \cdot (s \cdot W),\text{ 第}j \text{个通道}:\text{激活除以}s_{j},\text{权重的第}j \text{行乘以}s_{j}
+$$
+
+
 
 离群通道的 sⱼ 取得大，激活这一列就被压小了；对应的权重行被放大。SmoothQuant 给出的取法是
 
-<div class="ai-formula">sⱼ = max|Xⱼ|^α ÷ max|Wⱼ|^(1−α)</div>
 
-α 叫**迁移强度**。α = 0 时几乎不动激活；α = 1 时激活每个通道的最大值都被压成 1，所有的不均匀都转移到了权重上；α = 0.5 时，平滑后激活和权重第 j 个通道的最大值相等，都是 √(max|Xⱼ| · max|Wⱼ|)，两边一样“难”。
+
+$$
+s_{j} = \text{max}|X_{j}|^α \div \text{max}|W_{j}|^(1-α)
+$$
+
+
+
+α 叫**迁移强度**。α = 0 时几乎不动激活；α = 1 时激活每个通道的最大值都被压成 1，所有的不均匀都转移到了权重上；α = 0.5 时，平滑后激活和权重第 j 个通道的最大值相等，都是 %%\sqrt{max|Xⱼ| \cdot max|Wⱼ|}%%，两边一样“难”。
 
 代码扫了几个 α，看平滑后激活和权重的“最大值 ÷ 中位数”（越接近 1，通道之间越均匀，越好量化）和 W8A8 的输出误差：
 

@@ -50,7 +50,13 @@ import Note from '../../components/Note.astro';
 
 一步的耗时 ≈ α + 这一步的数据量 ÷ β。于是：
 
-<div class="ai-formula">朴素：2(p−1)·(α + n/β)　　Ring：2(p−1)·(α + n/(p·β))</div>
+
+
+$$
+\text{朴素}:2(p-1)\cdot(α + n/β)\text{ }\text{Ring}:2(p-1)\cdot(α + n/(p\cdotβ))
+$$
+
+
 
 Ring 的**带宽项** 2(p−1)/p · n/β 几乎不随卡数增长，非常好；可它的**延迟项** 2(p−1)·α 随卡数线性增长。
 

@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 第 70 讲有一个单卡 decode 的模型：一步 ≈ max(计算 ÷ 算力, (权重 + KV) ÷ 带宽)。张量并行 t 张卡时，每张卡只读 1/t 的权重、1/t 的 KV（KV 按头切开了），也只算 1/t；但每层要多做 2 次 All-Reduce（第 105 讲），用第 102 讲的 NVLink 数字估算：
 
-<div class="ai-formula">TPOT(t) ≈ 单卡耗时 ÷ t + 2 × 层数 × All-Reduce(批大小 × d × 2 字节)</div>
+
+
+$$
+\text{TPOT}(t) \approx \text{单卡耗时}\div t + 2 \times \text{层数}\times \text{All}-\text{Reduce}(\text{批大小}\times d \times 2 \text{字节})
+$$
+
+
 
 代码按这个模型算了 Llama-3-8B 和 Llama-3.1-70B（上下文 2048）：
 

@@ -68,7 +68,13 @@ FFN 里没有任何一步会把不同的词混在一起：升维、ReLU、降维
 
 还有一个更具体的看法，把 FFN 看成一张**“键—值”表**。把降维那一步拆开看：
 
-<div class="ai-formula">FFN(<b><i>x</i></b>) = Σ<sub>j</sub> ReLU(<b><i>x</i></b> · <i>W</i><sub>1</sub> 的第 j 列) × <i>W</i><sub>2</sub> 的第 j 行</div>
+
+
+$$
+\text{FFN}(\mathbf{x}) = \sum_{j} \text{ReLU}(\mathbf{x}\cdot W_{1} \text{的第}j \text{列}) \times W_{2} \text{的第}j \text{行}
+$$
+
+
 
 中间层的第 j 个神经元做两件事。*W*<sub>1</sub> 的第 j 列像一个“键”：**x** 和它的点积越大，说明 **x** 越符合这个神经元要找的模式，它就亮得越厉害（负数就完全不亮）。*W*<sub>2</sub> 的第 j 行像一个“值”：这个神经元亮了以后，就把这一行按自己的亮度加到输出上。所以 FFN 的输出，就是所有被激活的神经元各自贡献的“值”按亮度相加。
 

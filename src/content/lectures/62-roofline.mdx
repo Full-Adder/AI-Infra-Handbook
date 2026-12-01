@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 一个运算做 W 次浮点运算（第 11 讲），从显存读写 Q 字节。它的**算术强度**是
 
-<div class="ai-formula">I = W ÷ Q（单位：FLOPs / 字节）</div>
+
+
+$$
+I = W \div Q(\text{单位}:\text{FLOPs}/ \text{字节})
+$$
+
+
 
 意思是：每读写 1 字节，做多少次运算。第 61 讲已经算过几个：逐元素运算约 0.25，n × n 的矩阵乘法约 n/3。
 
@@ -39,11 +45,23 @@ import Note from '../../components/Note.astro';
 
 两个限制同时存在，能达到的速度是较小的那个：
 
-<div class="ai-formula">能达到的速度 = min(P, I × B)</div>
+
+
+$$
+\text{能达到的速度}= \text{min}(P, I \times B)
+$$
+
+
 
 画在对数坐标上：I × B 是一条斜线（强度越高越快），P 是一条水平线。两条线组成一个“屋顶”的形状，运算的速度只能在屋顶下面。两条线的交点叫**屋脊点**：
 
-<div class="ai-formula">屋脊点 I* = P ÷ B</div>
+
+
+$$
+\text{屋脊点}I* = P \div B
+$$
+
+
 
 H100（BF16 稠密）的屋脊点是 989 TFLOPS ÷ 3.35 TB/s ≈ **295**，就是第 61 讲那个“每读 1 字节能做 295 次运算”。
 

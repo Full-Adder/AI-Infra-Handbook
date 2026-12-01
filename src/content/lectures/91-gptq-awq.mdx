@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 一个线性层 y = x · W（第 13 讲）。量化以后权重变成 Ŵ，输出变成 x · Ŵ。输出的误差是
 
-<div class="ai-formula">x · W − x · Ŵ = Σⱼ xⱼ · (Wⱼ − Ŵⱼ)　（Wⱼ 是 W 的第 j 行，对应第 j 个输入通道）</div>
+
+
+$$
+x \cdot W - x \cdot Ŵ = \sum_{j} x_{j} \cdot (W_{j} - Ŵ_{j})\text{ }(W_{j} \text{是}W \text{的第}j \text{行},\text{对应第}j \text{个输入通道})
+$$
+
+
 
 第 j 行权重的误差，被第 j 个输入通道的激活 xⱼ 乘了一下，再加到输出上。如果某个输入通道的激活特别大，这一行权重的一点点误差，在输出里就会被放大很多倍。
 
@@ -46,7 +52,13 @@ import Note from '../../components/Note.astro';
 
 AWQ 用了一个等价变换来达到类似的效果。对第 j 个输入通道，取一个放大系数 sⱼ > 1：
 
-<div class="ai-formula">x · W = (x / s) · (s · W)，　也就是 xⱼ 除以 sⱼ，第 j 行权重乘以 sⱼ</div>
+
+
+$$
+x \cdot W = (x / s) \cdot (s \cdot W),\text{ 也就是}x_{j} \text{除以}s_{j},\text{第}j \text{行权重乘以}s_{j}
+$$
+
+
 
 数学上完全相等。现在量化的是放大后的 s · W。为什么这样误差会变小？同一个输出通道（同一列）的 scale 由这一列绝对值最大的数决定，把第 j 行放大一点，通常不会改变这个最大值，所以 scale 基本不变，取整误差的绝对大小也基本不变；可是反量化后要除以 sⱼ，这一行的误差就缩小成了原来的 1/sⱼ。重要的行误差变小了，代价是：放大得太多会抬高 scale，其他行的误差变大。
 

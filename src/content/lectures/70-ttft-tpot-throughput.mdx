@@ -30,7 +30,13 @@ import Note from '../../components/Note.astro';
 
 一个请求的总耗时约是：
 
-<div class="ai-formula">总耗时 ≈ TTFT + TPOT × (生成的 token 数 − 1)</div>
+
+
+$$
+\text{总耗时}\approx \text{TTFT}+ \text{TPOT}\times (\text{生成的}\text{token}\text{数}- 1)
+$$
+
+
 
 **吞吐**（throughput）：整个系统每秒一共生成多少个 token（有时也按每秒完成多少个请求算）。它是服务商最关心的指标，直接决定了一张 GPU 能服务多少用户，也就决定了每个 token 的成本（第 72 讲）。
 

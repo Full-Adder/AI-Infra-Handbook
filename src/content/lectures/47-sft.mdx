@@ -35,7 +35,13 @@ SFT 的数据是一条条示范对话。比如：
 
 模型的输入是一串 token，怎么让它分清哪些是用户说的、哪些是它自己说的？办法是用一套**对话模板**（chat template），用特殊 token 把对话的结构标出来。以 Llama-3 的风格为例（示意）：
 
-<div class="ai-formula">&lt;|start_header_id|&gt;user&lt;|end_header_id|&gt; 问题 &lt;|eot_id|&gt; &lt;|start_header_id|&gt;assistant&lt;|end_header_id|&gt; 回答 &lt;|eot_id|&gt;</div>
+
+
+```text
+<|start_header_id|>user<|end_header_id|>问题<|eot_id|> <|start_header_id|>assistant<|end_header_id|>回答<|eot_id|>
+```
+
+
 
 角色标记告诉模型“下面是谁在说话”，`<|eot_id|>` 表示一轮结束。推理时，系统把用户的问题套进模板，在末尾写上“assistant”的角色标记，然后让模型往下生成；模型生成出 `<|eot_id|>` 时，就知道该停了（第 24 讲）。
 

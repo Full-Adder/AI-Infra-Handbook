@@ -33,7 +33,13 @@ import Note from '../../components/Note.astro';
 
 按行取 scale 还有一个好处：矩阵乘的结果可以先算、后缩放。y 的第 j 个输出 = x · W[j] = x · (q[j] × s_j) = (x · q[j]) × s_j。所以
 
-<div class="ai-formula">y = x · Wᵀ = (x · qᵀ) ⊙ s　　s 是每个输出通道的 scale，⊙ 按列相乘</div>
+
+
+$$
+y = x \cdot W^{T} = (x \cdot q^{T}) \odot s\text{ }s \text{是每个输出通道的}\text{scale},\odot \text{按列相乘}
+$$
+
+
 
 不用先把整个矩阵还原成 FP32，只需要在矩阵乘之后，对每一列乘一个数。
 

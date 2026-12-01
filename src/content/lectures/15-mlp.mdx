@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 多层感知机的结构，就是把前两讲学过的积木串成一串：线性层、激活函数、线性层、激活函数……最后再接一个线性层输出结果。
 
-<div class="ai-formula"><b><i>h</i></b><sub>1</sub> = <i>f</i>(<b><i>x</i></b> · <i>W</i><sub>1</sub> + <b><i>b</i></b><sub>1</sub>)，　<b><i>h</i></b><sub>2</sub> = <i>f</i>(<b><i>h</i></b><sub>1</sub> · <i>W</i><sub>2</sub> + <b><i>b</i></b><sub>2</sub>)，　<b><i>y</i></b> = <b><i>h</i></b><sub>2</sub> · <i>W</i><sub>3</sub> + <b><i>b</i></b><sub>3</sub></div>
+
+
+$$
+\mathbf{h}_{1} = f(\mathbf{x}\cdot W_{1} + \mathbf{b}_{1}),\text{ }\mathbf{h}_{2} = f(\mathbf{h}_{1} \cdot W_{2} + \mathbf{b}_{2}),\text{ }\mathbf{y}= \mathbf{h}_{2} \cdot W_{3} + \mathbf{b}_{3}
+$$
+
+
 
 每一行都是第 14 讲说的“先线性层，再激活函数”，上一层的输出向量 **h**<sub>1</sub> 直接当作下一层的输入。**h**<sub>1</sub>、**h**<sub>2</sub> 这些既不直接面对原始输入、也不直接交出最终答案的中间层叫**隐藏层**（hidden layer），最开始的 **x** 叫输入层，最后的 **y** 叫输出层。数据只顺着一个方向从前往后流，不会绕回来，所以这种网络也叫**前馈网络**（feedforward network）。
 

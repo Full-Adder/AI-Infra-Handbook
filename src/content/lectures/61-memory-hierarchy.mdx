@@ -46,7 +46,13 @@ import Note from '../../components/Note.astro';
 
 现在把算力和带宽放在一起。H100 的 Tensor Core 每秒 989 万亿次运算，HBM 每秒 3.35 万亿字节。两者相除：
 
-<div class="ai-formula">989 TFLOPS ÷ 3.35 TB/s ≈ 295 次运算 / 字节</div>
+
+
+$$
+989 \text{TFLOPS}\div 3.35 \text{TB}/s \approx 295 \text{次运算}/ \text{字节}
+$$
+
+
 
 意思是：**从显存每读 1 个字节的时间里，Tensor Core 能做约 295 次运算。**如果一个运算对读进来的每个字节只做不到 295 次运算，计算单元就会有一部分时间在等数据；只做 1 次，就有 99% 以上的时间在等。
 

@@ -70,7 +70,13 @@ $$
 
 在 Transformer 里，每一层有两个子模块：注意力和前馈网络（第 31 讲），每个都带一个残差连接：
 
-<div class="ai-formula"><b><i>x</i></b> ← <b><i>x</i></b> + 注意力(<b><i>x</i></b>)，　<b><i>x</i></b> ← <b><i>x</i></b> + FFN(<b><i>x</i></b>)</div>
+
+
+$$
+\mathbf{x}\leftarrow \mathbf{x}+ \text{注意力}(\mathbf{x}),\text{ }\mathbf{x}\leftarrow \mathbf{x}+ \text{FFN}(\mathbf{x})
+$$
+
+
 
 可以把那个一路传下来的 **x** 想象成一条贯穿整个网络的“主干道”，叫**残差流**（residual stream）。每个子模块都做两件事：从主干道上读出当前的信息，算出一点“修改量”，再加回主干道上。词嵌入是主干道上最初的内容，每一层都往上面叠加一些新的东西：这个词和上下文的关系、它在句子里的语法角色、可能的下一个词……最后由输出层从主干道上读出结果。
 

@@ -26,7 +26,13 @@ DeepSeek 在 2024 年的 DeepSeek-V2 里给出了一个不同的答案：**MLA**
 
 普通的注意力里，K = *X* · *W*<sub>k</sub>：每个 token 的 d 维向量，乘一个 d × (n<sub>h</sub> · d<sub>h</sub>) 的矩阵，直接得到所有头的 k。MLA 把这一步拆成两步：
 
-<div class="ai-formula"><b><i>c</i></b> = <b><i>x</i></b> · <i>W</i><sub>DKV</sub>（压缩：d → d<sub>c</sub>），　<b><i>k</i></b> = <b><i>c</i></b> · <i>W</i><sub>UK</sub>，<b><i>v</i></b> = <b><i>c</i></b> · <i>W</i><sub>UV</sub>（还原）</div>
+
+
+$$
+\mathbf{c}= \mathbf{x}\cdot W_{\mathrm{DKV}}(\text{压缩}:d \to d_{c}),\text{ }\mathbf{k}= \mathbf{c}\cdot W_{\mathrm{UK}},\mathbf{v}= \mathbf{c}\cdot W_{\mathrm{UV}}(\text{还原})
+$$
+
+
 
 先用一个“下投影”矩阵把 **x** 压成一个很短的向量 **c**，叫**潜在向量**（latent vector），d<sub>c</sub> 远小于所有头的 k、v 加起来的长度；再用两个“上投影”矩阵，从同一个 **c** 分别还原出所有头的 k 和 v。
 
@@ -79,7 +85,13 @@ DeepSeek 的解决办法非常优雅——**解耦 RoPE**：
 
 最终，两个 token 之间的注意力打分被分解为两路点积之和：
 
-<div class="ai-formula"><b><i>q</i></b> · <b><i>k</i></b> = <b><i>q</i></b><sub>C</sub> · <b><i>k</i></b><sub>C</sub>（内容部分，维度 128，通过矩阵吸收对 512 维的 c 打分）+ <b><i>q</i></b><sub>R</sub> · <b><i>k</i></b><sub>R</sub>（位置部分，维度 64，直接带 RoPE 打分）</div>
+
+
+$$
+\mathbf{q}\cdot \mathbf{k}= \mathbf{q}_{C} \cdot \mathbf{k}_{C}(\text{内容部分},\text{维度}128,\text{通过矩阵吸收对}512 \text{维的}c \text{打分})+ \mathbf{q}_{R} \cdot \mathbf{k}_{R}(\text{位置部分},\text{维度}64,\text{直接带}\text{RoPE}\text{打分})
+$$
+
+
 
 因此，MLA 在每一层、每个 token 实际存入 KV Cache 的，严格只有两样东西：512 维的潜在向量 **c**，加上 64 维的位置向量 **k**<sub>R</sub>，合计 **576 个数**。
 

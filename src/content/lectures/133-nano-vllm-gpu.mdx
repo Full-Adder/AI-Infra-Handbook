@@ -191,7 +191,13 @@ nano-vllm 的 `layers/linear.py` 和 `layers/embed_head.py` 正好把这几种�
 
 **在 GPU 上采样。**`Sampler` 只有一行核心代码：概率除以一个服从指数分布的随机数，取最大值。
 
-<div class="ai-formula">argmaxᵢ pᵢ ⁄ Eᵢ，　Eᵢ ~ Exp(1) 相互独立　⟺　按概率 pᵢ 抽出 i</div>
+
+
+$$
+\text{argmax}_{i} p_{i} / E_{i},\text{ }E_{i} \sim \text{Exp}(1) \text{相互独立 }\iff\text{ 按概率}p_{i} \text{抽出}i
+$$
+
+
 
 原因是：Eᵢ ⁄ pᵢ 服从参数为 pᵢ 的指数分布，几个相互独立的指数分布里，第 i 个最小的概率恰好是 pᵢ ⁄ Σpⱼ = pᵢ。所以“除以 Eᵢ 取最大”就是“按概率抽样”，而且整个 batch 在 GPU 上一次完成，不用把 15 万维的概率拷回 CPU，也不用 `torch.multinomial`。
 

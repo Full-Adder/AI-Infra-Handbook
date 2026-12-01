@@ -41,8 +41,20 @@ import Note from '../../components/Note.astro';
 
 什么时候该自建，什么时候该直接调商业 API？把公式写出来，答案一目了然：
 
-<div class="ai-formula">月自建总成本 = 常驻卡数 × 月租 + 弹性卡数 × 峰值小时数 × Spot 单价 + 平台固定开销</div>
-<div class="ai-formula">月 API 总成本 = 月总请求数 × (输入 token × 输入单价 + 输出 token × 输出单价)</div>
+
+
+$$
+\text{月自建总成本}= \text{常驻卡数}\times \text{月租}+ \text{弹性卡数}\times \text{峰值小时数}\times \text{Spot}\text{单价}+ \text{平台固定开销}
+$$
+
+
+
+
+$$
+\text{月}\text{API}\text{总成本}= \text{月总请求数}\times (\text{输入}\text{token}\times \text{输入单价}+ \text{输出}\text{token}\times \text{输出单价})
+$$
+
+
 
 拿计算器里的常规任务（输入 1500、输出 400 token，峰值/均值 = 2.5×，H100 70% 水位下每秒能接 11×0.7 = 7.7 个请求）算一笔账：
 

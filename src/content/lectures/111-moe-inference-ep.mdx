@@ -51,7 +51,13 @@ DeepSeek-V3 的每个专家约 4400 万参数（中间维度 2048，d = 7168）�
 
 更直接的看法是：**每个 token 每步要在网络上走约 10.0 MB**（58 层 × 172 KB），这和批大小、EP 规模都无关。所以每张卡的吞吐有一个硬上限：
 
-<div class="ai-formula">每卡吞吐 ≤ 网络带宽 ÷ 每个 token 的流量 ≈ 50 GB/s ÷ 10.0 MB ≈ 5011 tok/s</div>
+
+
+$$
+\text{每卡吞吐}\le \text{网络带宽}\div \text{每个}\text{token}\text{的流量}\approx 50 \text{GB}/s \div 10.0 \text{MB}\approx 5011 \text{tok}/s
+$$
+
+
 
 换成 450 GB/s，上限变成约 45,100 tok/s。这和稠密模型很不一样：稠密模型加大批大小可以摊薄读权重的成本，MoE 的通信却是按 token 计的，摊不薄。
 

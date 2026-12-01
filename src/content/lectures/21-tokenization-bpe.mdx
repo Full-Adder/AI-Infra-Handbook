@@ -41,7 +41,13 @@ import Note from '../../components/Note.astro';
 
 一开始，每个 token 都是单个字符。拿一段很小的语料来看：
 
-<div class="ai-formula">我爱学AI。我爱推理。学AI的人爱推理。AI推理很快。我学推理。</div>
+
+
+$$
+\text{我爱学}\text{AI}.\text{我爱推理}.\text{学}\text{AI}\text{的人爱推理}.\text{AI}\text{推理很快}.\text{我学推理}.
+$$
+
+
 
 先按句号切成 5 段（合并不跨过句号），每段拆成单字。出现过的字有 11 个：我、爱、学、A、I、推、理、的、人、很、快，这就是初始的词表；整段语料一共 27 个 token。
 

@@ -53,7 +53,13 @@ GPU 由很多个相同的 **SM**（流式多处理器，streaming multiprocessor
 
 于是峰值算力可以一层层乘出来：
 
-<div class="ai-formula">132 个 SM × 4 个 Tensor Core × 512 次乘加 × 2（一次乘加 = 2 次运算）× 1.83 GHz ≈ 989 TFLOPS</div>
+
+
+$$
+132 \text{个}\text{SM}\times 4 \text{个}\text{Tensor}\text{Core}\times 512 \text{次乘加}\times 2(\text{一次乘加}= 2 \text{次运算})\times 1.83 \text{GHz}\approx 989 \text{TFLOPS}
+$$
+
+
 
 这就是第 68 讲以来一直用的 989 TFLOPS（BF16，稠密）。同样的方法算 CUDA 核：132 × 128 × 2 × 1.83 GHz ≈ **62 TFLOPS**（官方的 67 TFLOPS 按更高的频率算），只有 Tensor Core 的 6%。
 

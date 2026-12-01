@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 SwiGLU 对每个词的向量 **x**（d 维）做这样几步：
 
-<div class="ai-formula"><b><i>g</i></b> = <b><i>x</i></b> · <i>W</i><sub>gate</sub>，　<b><i>u</i></b> = <b><i>x</i></b> · <i>W</i><sub>up</sub>，　<b><i>h</i></b> = SiLU(<b><i>g</i></b>) ⊙ <b><i>u</i></b>，　<b><i>y</i></b> = <b><i>h</i></b> · <i>W</i><sub>down</sub></div>
+
+
+$$
+\mathbf{g}= \mathbf{x}\cdot W_{\mathrm{gate}},\text{ }\mathbf{u}= \mathbf{x}\cdot W_{\mathrm{up}},\text{ }\mathbf{h}= \text{SiLU}(\mathbf{g}) \odot \mathbf{u},\text{ }\mathbf{y}= \mathbf{h}\cdot W_{\mathrm{down}}
+$$
+
+
 
 1. **两路升维**：同一个 **x**，分别乘 *W*<sub>gate</sub> 和 *W*<sub>up</sub>，得到两组 d<sub>ff</sub> 维的数：**g**（门）和 **u**（内容）。
 2. **门过激活函数**：**g** 过 SiLU（第 14 讲，SiLU(z) = z · σ(z)），变成每个神经元的“开度”。

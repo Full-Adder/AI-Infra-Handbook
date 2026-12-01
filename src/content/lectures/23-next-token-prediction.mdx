@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 假设前面已经有了“我 吃”，下一个词是什么？可能是“苹果”，也可能是“香蕉”，没法确定。所以模型的输出不是一个词，而是一个**概率分布**：词表里每个 token 各有一个概率，加起来是 1。用数学的写法，模型给出的是
 
-<div class="ai-formula"><i>P</i>(下一个 token | 前面所有的 token)</div>
+
+
+$$
+P(\text{下一个}\text{token}| \text{前面所有的}\text{token})
+$$
+
+
 
 竖线读作“在……的条件下”。整个过程是第 16 讲已经讲过的：模型最后一层给词表里的每个 token 打一个分（logit），再用 softmax 变成概率。
 

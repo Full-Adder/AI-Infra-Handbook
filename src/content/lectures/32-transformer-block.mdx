@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 一个 Transformer Block 由两个**子层**组成，每个子层的模式都一样：“做一件事，加回残差流，归一化”。
 
-<div class="ai-formula">子层 1：<b><i>x</i></b> ← LN(<b><i>x</i></b> + 多头注意力(<b><i>x</i></b>))<br />子层 2：<b><i>x</i></b> ← LN(<b><i>x</i></b> + FFN(<b><i>x</i></b>))</div>
+
+
+$$
+\text{子层}1:\mathbf{x}\leftarrow \text{LN}(\mathbf{x}+ \text{多头注意力}(\mathbf{x})) \ \text{子层}2:\mathbf{x}\leftarrow \text{LN}(\mathbf{x}+ \text{FFN}(\mathbf{x}))
+$$
+
+
 
 第一个子层让词与词交换信息（第 26–28 讲），第二个子层让每个词各自加工收集到的信息（第 31 讲）。两个子层都用残差连接（第 29 讲）保证梯度能传回去，都用 LayerNorm（第 30 讲）把数值拉回统一的尺度。这是 2017 年原始 Transformer 的排法，归一化在残差之后，叫 Post-Norm，TinyLM 用的就是它。
 
@@ -41,7 +47,13 @@ import Note from '../../components/Note.astro';
 
 完整的数据流是：
 
-<div class="ai-formula">编号 → 词嵌入 + 位置编码 → [注意力 → 残差 → LN → FFN → 残差 → LN] × N → lm_head → softmax → 下一个词的概率</div>
+
+
+$$
+\text{编号}\to \text{词嵌入}+ \text{位置编码}\to [\text{注意力}\to \text{残差}\to \text{LN}\to \text{FFN}\to \text{残差}\to \text{LN}] \times N \to \text{lm}_{\text{head}} \to \text{softmax}\to \text{下一个词的概率}
+$$
+
+
 
 下面的结构图可以点任意一个部件，看它做什么、形状怎么变、有多少参数，以及讲它的是哪一讲。上面的按钮可以切换到 Llama-3-8B，看现代大模型的结构有哪些不同。
 
@@ -80,7 +92,13 @@ TinyLM 小到可以把参数一个个数清楚：
 
 Pre-Norm 的写法是：
 
-<div class="ai-formula"><b><i>x</i></b> ← <b><i>x</i></b> + Attn(Norm(<b><i>x</i></b>))，　<b><i>x</i></b> ← <b><i>x</i></b> + FFN(Norm(<b><i>x</i></b>))</div>
+
+
+$$
+\mathbf{x}\leftarrow \mathbf{x}+ \text{Attn}(\text{Norm}(\mathbf{x})),\text{ }\mathbf{x}\leftarrow \mathbf{x}+ \text{FFN}(\text{Norm}(\mathbf{x}))
+$$
+
+
 
 残差流本身不再被归一化，只有送进子层的那一份被归一化。这让梯度沿着残差流的“捷径”传得更顺畅，深层网络更好训。代价是残差流的数值不受约束，所以在出口处要补一个最后的归一化。改动虽多，但“两个子层、各带残差、叠 N 层”这个骨架一点没变。
 

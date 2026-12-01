@@ -34,7 +34,13 @@ import Note from '../../components/Note.astro';
 
 要回答“接上这个 token 以后，还能不能符合格式”，需要把格式写成一台**状态机**。以这一讲的例子为准：
 
-<div class="ai-formula">{'{"name": "〈不含引号的非空字符串〉", "age": 〈非负整数〉}'}</div>
+
+
+$$
+{'{"\text{name}": "\text{〈不含引号的非空字符串〉}", "\text{age}": \text{〈非负整数〉}}'}
+$$
+
+
 
 把它拆成 5 段：开头的固定文字 `{"name": "`；名字（任意不是引号的字符，至少 1 个）；中间的固定文字 `", "age": `；年龄（数字，至少 1 个）；结尾的 `}`。状态就是“现在在第几段、这一段读了几个字符”。每读进一个字符：
 
@@ -56,7 +62,13 @@ import Note from '../../components/Note.astro';
 
 **不加约束**，每一步选打分最高的，它会写出：
 
-<div class="ai-formula">{'好的，JSON：{"name": "小明", "age": "十二岁"}。'}</div>
+
+
+$$
+{'\text{好的},\text{JSON}:{"\text{name}": "\text{小明}", "\text{age}": "\text{十二岁}"}.'}
+$$
+
+
 
 这不是合法的 JSON，`age` 也不是数字。
 

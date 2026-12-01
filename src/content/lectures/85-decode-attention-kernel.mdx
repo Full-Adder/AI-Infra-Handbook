@@ -36,7 +36,13 @@ decode 时情况完全不同。每个请求每一步只有 **1 个**新 token，
 
 KV Cache 被切成了每块 B 个 token 的物理块（vLLM 默认 B = 16），一个请求的第 i 个 token 在哪里，由块表决定（第 75 讲）：
 
-<div class="ai-formula">物理块 = 块表[i ÷ B]（取整），块内位置 = i mod B</div>
+
+
+$$
+\text{物理块}= \text{块表}[i \div B](\text{取整}),\text{块内位置}= i \text{mod}B
+$$
+
+
 
 所以 decode 的注意力 kernel 要多做一件事：它的输入除了 q 和整个 KV Cache 池子，还有每个请求的**块表**和**上下文长度**。kernel 按逻辑块的顺序，一块一块地查块表，算出这一块在池子里的地址，把这一块的 B 个 k、v 读进片上，算打分，用第 84 讲的在线 softmax 更新 m、l、acc。读完最后一块（最后一块可能只用了一部分位置，要按上下文长度截断），输出 acc / l。
 

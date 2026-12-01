@@ -26,7 +26,13 @@ import Note from '../../components/Note.astro';
 
 成本的逻辑很简单：GPU 按时间收费（无论自己买还是租，都可以折算成每小时多少钱），在这一小时里它能处理多少 token，一除就是每个 token 的成本：
 
-<div class="ai-formula">每百万 token 成本 = 每小时租金 / 每小时处理的 token 数 × 10<sup>6</sup></div>
+
+
+$$
+\text{每百万}\text{token}\text{成本}= \text{每小时租金}/ \text{每小时处理的}\text{token}\text{数}\times 10^{6}
+$$
+
+
 
 关键是“每小时处理多少 token”。第 68 讲说过，prefill 和 decode 的瓶颈不同，所以分开算：
 
