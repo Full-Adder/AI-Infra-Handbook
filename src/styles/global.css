@@ -218,6 +218,52 @@ body .katex { font-family: KaTeX_Main, "Times New Roman", serif, var(--font-sans
 .ai-code--real { color: var(--ink); }
 .ai-code .c { color: var(--ink-3); }
 
+/* 正文 markdown 表格：论文三线表风格——纯底、只用横向行线、无竖线，列间靠留白分开；
+   字体与字号沿用正文，不做覆盖。超宽时由 .ai-table-wrap 给出细淡的横向滚动条。 */
+.ai-table-wrap {
+  margin: var(--space-4) 0 var(--space-6);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.ai-table-wrap::-webkit-scrollbar { height: 6px; }
+.ai-table-wrap::-webkit-scrollbar-track { background: transparent; }
+.ai-table-wrap::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+.ai-table-wrap::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+
+.ai-table-wrap > table,
+.ai-article > table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--line-strong);
+  background: transparent;
+  font-size: calc(1em - 1px);
+}
+.ai-article > table { margin: var(--space-4) 0 var(--space-6); }
+.ai-table-wrap > table thead th,
+.ai-article > table thead th {
+  padding: 8px 13px;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  background: transparent;
+  border-bottom: 2px solid var(--ink-3);
+}
+.ai-table-wrap > table tbody th,
+.ai-table-wrap > table td,
+.ai-article > table tbody th,
+.ai-article > table td {
+  padding: 8px 13px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+/* 末行收一条稍深的底线，读作表格边界 */
+.ai-table-wrap > table tbody tr:last-child th,
+.ai-table-wrap > table tbody tr:last-child td,
+.ai-article > table tbody tr:last-child th,
+.ai-article > table tbody tr:last-child td { border-bottom: 1px solid var(--line-strong); }
+
 /* ---------- MatrixStepper (bracket matrices) ---------- */
 .ai-mx { --mc: var(--ink); font-family: var(--font-sans); }
 .ai-mx-cap { margin: 0 0 4px 28px; font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
@@ -1419,7 +1465,7 @@ td.ai-ls-name { font-family: var(--font-sans); font-weight: 600; }
 .ai-proj .ai-shell { max-width: 1480px; grid-template-columns: 220px minmax(0, 1fr); }
 .ai-proj .ai-doc { max-width: 1160px; }
 .ai-proj .ai-article { font-family: var(--font-serif); font-size: 17px; line-height: 30px; }
-.ai-proj .ai-article > :is(p, ul, ol, h2, h3, blockquote, .ai-formula, .ai-note, table) { max-width: 780px; }
+.ai-proj .ai-article > :is(p, ul, ol, h2, h3, blockquote, .ai-formula, .ai-note, .ai-table-wrap, table) { max-width: 780px; }
 .ai-proj .ai-article > h2 { margin-top: var(--space-12); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .ai-proj .ai-article > pre.astro-code { max-width: 920px; }
 .ai-proj .ai-article :not(pre) > code { font-size: 0.88em; padding: 1px 5px; border-radius: 4px; background: var(--surface-sunk); }
