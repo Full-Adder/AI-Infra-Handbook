@@ -292,17 +292,18 @@ async function getDashboard(env) {
   // 每讲热度：总览只需前 20 条，缩小 limit 以减少全表聚合读取量
   const lectures = await getLectureRanking(env, 20);
 
-  // 近 30 天走势（补零）
+  // 近 30 天走势（补零）：dw=当日累计停留，avgD=当日每页平均停留（与 KPI 的 avgDwell 同口径）
   const raw = await env.DB.prepare(
-    `SELECT substr(ts, 1, 10) AS d, COUNT(*) AS pv, COUNT(DISTINCT vid) AS uv, COALESCE(SUM(dwell),0) AS dw
+    `SELECT substr(ts, 1, 10) AS d, COUNT(*) AS pv, COUNT(DISTINCT vid) AS uv,
+            COALESCE(SUM(dwell),0) AS dw, ROUND(AVG(dwell), 1) AS avgD
      FROM pageviews WHERE ts >= ? GROUP BY d ORDER BY d`
   ).bind(startDay).all();
   const map = {};
-  for (const r of raw.results) map[r.d] = { pv: r.pv, uv: r.uv, dw: r.dw || 0 };
+  for (const r of raw.results) map[r.d] = { pv: r.pv, uv: r.uv, dw: r.dw || 0, avgD: r.avgD || 0 };
   const series = [];
   for (let i = 29; i >= 0; i--) {
     const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    series.push({ d, pv: (map[d] || { pv: 0 }).pv, uv: (map[d] || { uv: 0 }).uv, dw: (map[d] || { dw: 0 }).dw });
+    series.push({ d, pv: (map[d] || { pv: 0 }).pv, uv: (map[d] || { uv: 0 }).uv, dw: (map[d] || { dw: 0 }).dw, avgD: (map[d] || { avgD: 0 }).avgD });
   }
 
   const presence = await getLivePresence(env);

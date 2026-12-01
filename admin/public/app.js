@@ -1,4 +1,4 @@
-// AI Infra 学习脉搏 (Live Pulse) —— 前端逻辑
+// AI Infra 学习实时脉搏 (Live Pulse) —— 前端逻辑
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -30,7 +30,7 @@ function setActiveTab(tab) {
   if (tab === 'feedback') loadFeedback();
 }
 
-/* ---------- 1. 实时脉搏总览 (真实在线人数 + 真实城市分布 + 走势) ---------- */
+/* ---------- 1. 实时在线总览 (真实在线人数 + 真实城市分布 + 走势) ---------- */
 let cachedMapNodes = [];
 
 // 数据读取失败：整块换成友好提示（而不是留空白或弹红条）。
@@ -79,6 +79,7 @@ async function loadOverview() {
     loadPdfStats().catch(() => {}); // 独立接口，并行拉取，不影响 stats 渲染
     renderMap(d.mapNodes || []);
     renderChart(d.series);
+    renderDwellChart(d.series);
   } catch (e) {
     const raw = e.message && e.message !== 'unauthorized' ? e.message : '';
     const quota = /额度|rows_read|quota|429/i.test(raw);
@@ -232,6 +233,102 @@ function renderChart(series) {
       <div class="lbl">${s.d.slice(5)}</div>
     </div>`;
   }).join('') + `<div class="legend"><i style="background:var(--accent-2)"></i>PV 浏览趋势</div>`;
+}
+
+/* 平均停留趋势纵轴刻度：按数据量级取「漂亮」步长——
+   几十秒量级时步长自动细到 10s/20s，几千秒时自动放大到分钟级。 */
+function niceAxis(maxV, target = 6) {
+  if (!(maxV > 0)) return { step: 1, top: 1 };
+  const raw = maxV / target;
+  const exp = Math.floor(Math.log10(raw));
+  const base = Math.pow(10, exp);
+  const f = raw / base;
+  const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+  const step = nice * base;
+  const top = Math.ceil(maxV / step) * step;
+  return { step, top };
+}
+function fmtTick(v) {
+  const n = Math.round(v);
+  if (n <= 0) return '0';
+  if (n < 60) return n + '秒';
+  const m = Math.round((n / 60) * 10) / 10;
+  return m + '分';
+}
+
+/* 近 30 天平均停留时长折线图：左侧纵轴刻度（秒/分自适应，几十秒的变化也看得清）
+   + 横向网格 + 底部日期刻度；悬停每天显示具体数值。 */
+function renderDwellChart(series) {
+  const el = $('#dwellChart');
+  if (!el) return;
+  if (!series || !series.length) { el.innerHTML = '<div class="empty">暂无数据</div>'; return; }
+  const data = series.map((s) => ({ d: s.d, v: Number(s.avgD) || 0 }));
+  const n = data.length;
+  const maxV = Math.max(...data.map((p) => p.v), 0);
+  const { step, top } = niceAxis(maxV, 6);
+  const tickCount = Math.round(top / step);
+  const ticks = [];
+  for (let i = 0; i <= tickCount; i++) ticks.push(i * step);
+
+  const W = 100, H = 100;
+  const xAt = (i) => (n === 1 ? W / 2 : (i / (n - 1)) * W);
+  const yAt = (v) => H - (top ? (v / top) * H : H);
+  const pts = data.map((p, i) => ({ x: xAt(i), y: yAt(p.v), ...p }));
+  const line = pts.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
+  const area = `0,${H} ${line} ${W},${H}`;
+
+  // 底部日期刻度：均匀取最多 6 个（含首尾）
+  const xTickCount = Math.min(6, n);
+  const xIdx = [];
+  if (xTickCount === 1) xIdx.push(0);
+  else for (let j = 0; j < xTickCount; j++) xIdx.push(Math.round((j * (n - 1)) / (xTickCount - 1)));
+
+  const yLabels = ticks.map((v) => {
+    const pct = (yAt(v) / H) * 100;
+    let st = `top:${pct.toFixed(3)}%;transform:translateY(-50%)`;
+    if (pct <= 0.001) st = 'top:0;transform:translateY(0)';
+    else if (pct >= 99.999) st = 'top:100%;transform:translateY(-100%)';
+    return `<span style="${st}">${fmtTick(v)}</span>`;
+  }).join('');
+
+  const gridH = ticks.map((v) =>
+    `<line x1="0" y1="${yAt(v).toFixed(2)}" x2="${W}" y2="${yAt(v).toFixed(2)}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>`
+  ).join('');
+  const gridV = xIdx.map((i) =>
+    `<line x1="${xAt(i).toFixed(2)}" y1="0" x2="${xAt(i).toFixed(2)}" y2="${H}" stroke="var(--line)" stroke-width="0.5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`
+  ).join('');
+
+  const xLabels = xIdx.map((i) => {
+    const pct = (xAt(i) / W) * 100;
+    const st = pct === 0 ? 'left:0;transform:none'
+      : pct === 100 ? 'left:100%;transform:translateX(-100%)'
+      : `left:${pct.toFixed(2)}%;transform:translateX(-50%)`;
+    return `<span style="${st}">${data[i].d.slice(5)}</span>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="dwell-chart">
+      <div class="dwell-y">${yLabels}</div>
+      <div class="dwell-plotwrap">
+        <div class="dwell-plot">
+          <svg class="dwell-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img">
+            <defs>
+              <linearGradient id="dwellFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.26"/>
+                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            ${gridV}
+            ${gridH}
+            <polygon points="${area}" fill="url(#dwellFill)"/>
+            <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="1.6"
+              vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+            ${pts.map((p) => `<rect x="${(p.x - W / n / 2).toFixed(2)}" y="0" width="${(W / n).toFixed(2)}" height="${H}" fill="transparent"><title>${p.d} 平均停留 ${fmtDur(p.v)}</title></rect>`).join('')}
+          </svg>
+        </div>
+        <div class="dwell-x">${xLabels}</div>
+      </div>
+    </div>`;
 }
 
 /* ---------- 3. 保留的管理功能：每讲热度 ---------- */

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AI Infra 学习脉搏 (Live Pulse)</title>
+  <title>AI Infra 学习实时脉搏 (Live Pulse)</title>
   <link rel="stylesheet" href="/admin/style.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
   <div id="app">
     <div class="topbar">
       <div class="brand">
-        <span class="brand-title">AI Infra 学习脉搏</span>
+        <span class="brand-title">AI Infra 学习实时脉搏</span>
         <span class="brand-sub">Live Pulse · 全球同频共读看板</span>
       </div>
       <div class="spacer"></div>
@@ -22,13 +22,13 @@
     </div>
 
     <div class="tabs">
-      <div class="tab active" data-tab="overview">实时脉搏</div>
+      <div class="tab active" data-tab="overview">实时在线</div>
       <div class="tab" data-tab="lectures">每讲热度</div>
       <div class="tab" data-tab="visitors">访客明细</div>
       <div class="tab" data-tab="feedback">反馈意见<span class="badge zero" id="fbBadge">0</span></div>
     </div>
 
-    <!-- 总览 / 学习脉搏 -->
+    <!-- 总览 / 实时在线 -->
     <section id="tab-overview">
       <!-- 数据读取失败时的友好提示（平时隐藏，由 app.js 控制显隐） -->
       <div class="data-fallback" id="dataFallback" hidden>
@@ -115,6 +115,14 @@
           <h2>近 30 天学习热度走势 <small>柱高与顶部数字均为当日 PV（页面浏览量）</small></h2>
         </div>
         <div class="chart" id="chart"></div>
+      </div>
+
+      <!-- 3.1 近 30 天平均停留时长走势（折线） -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>近 30 天平均停留时长走势 <small>每个页面平均停留时长 · 越高代表读者读得越扎实 · 悬停看每日数值（无访问或未埋停留的天计为 0）</small></h2>
+        </div>
+        <div class="chart chart-line" id="dwellChart"><div class="empty">加载中…</div></div>
       </div>
 
       <!-- 4. 双列并排：最硬核讲次榜 + 正在发生动态流（当前按需隐藏） -->

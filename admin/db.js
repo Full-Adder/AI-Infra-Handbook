@@ -179,7 +179,8 @@ const dailySeries = db.prepare(`
   SELECT substr(ts, 1, 10) AS d,
          COUNT(*) AS pv,
          COUNT(DISTINCT vid) AS uv,
-         COALESCE(SUM(dwell),0) AS dw
+         COALESCE(SUM(dwell),0) AS dw,
+         ROUND(AVG(dwell), 1) AS avgD
   FROM pageviews
   WHERE ts >= ?
   GROUP BY d ORDER BY d
@@ -290,7 +291,16 @@ export function getDashboard() {
   const total = totalVisitors.get().c;
   const fb = feedbackCount.get().c;
   const dw = dwellAgg.get();
-  const series = dailySeries.all(startDay);
+  // 近 30 天序列补零：与部署版 worker.js 保持一致（无数据的天也占一天，平均停留为 0）
+  const rawSeries = dailySeries.all(startDay);
+  const seriesMap = {};
+  for (const r of rawSeries) seriesMap[r.d] = r;
+  const series = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const r = seriesMap[d];
+    series.push({ d, pv: r ? r.pv : 0, uv: r ? r.uv : 0, dw: r ? r.dw : 0, avgD: r ? r.avgD : 0 });
+  }
   const hardcore = getHardcoreLectures(6);
   const recent = getRecentPageviews(15);
 

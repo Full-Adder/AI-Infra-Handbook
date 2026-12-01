@@ -96,6 +96,9 @@ assert('累计停留=45', r.data.kpi.totalDwell === 45, 'totalDwell=' + r.data.k
 assert('平均停留=15', r.data.kpi.avgDwell === 15, 'avgDwell=' + r.data.kpi.avgDwell);
 assert('回访=0(同窗口内不算回访)', r.data.kpi.returnRate === 0, 'returnRate=' + r.data.kpi.returnRate);
 assert('走势30天', r.data.series.length === 30, 'len=' + r.data.series.length);
+const lastD = r.data.series[r.data.series.length - 1];
+assert('今日序列 dw=45', lastD && lastD.dw === 45, 'dw=' + lastD.dw);
+assert('今日序列 avgD=15', lastD && lastD.avgD === 15, 'avgD=' + lastD.avgD);
 assert('stats 含在线人数', typeof r.data.onlineCount === 'number', 'onlineCount=' + r.data.onlineCount);
 assert('stats 含真实地图节点数组', Array.isArray(r.data.mapNodes), JSON.stringify(r.data.mapNodes));
 
