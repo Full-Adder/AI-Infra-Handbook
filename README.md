@@ -30,6 +30,8 @@
 - [案例模型](#全文用到的案例模型数字从哪来)
 - [学习路线](#学习路线)
 - [本地运行](#本地运行)
+- [部署（Cloudflare）](#部署cloudflare)
+- [运营后台与统计](#运营后台与统计)
 - [参考与致谢](#参考与致谢)
 - [许可](#许可)
 
@@ -38,7 +40,7 @@
 ## 下载与在线阅读
 
 - [在线阅读](https://ai-infra-handbook.sunxiaohui2022.workers.dev/)
-- [下载 PDF](https://raw.githubusercontent.com/sunxiaohui2025/AI-Infra-Handbook/main/release/AI-Infra-HandBook.pdf)（单文件约 1342 页，含书封、目录与页码）
+- [下载 PDF](https://raw.githubusercontent.com/sunxiaohui2025/AI-Infra-Handbook/main/release/AI-Infra-HandBook.pdf)（单文件约 1411 页，含书封、目录与页码）
 
 在线阅读站点提供：
 
@@ -432,6 +434,10 @@ npm run preview  # 本地预览构建结果
 
 `scripts/check_lecture.py N` 会运行第 N 讲里的代码，并和贴出的输出逐字比对。
 
+**本地预览后台**：`node admin/server.js`（端口 8787，零 npm 依赖，走本地 SQLite；本地口令见 `admin/config.json` 或环境变量 `ADMIN_PASSWORD`）。
+
+**同步依赖镜像**：文章新引用 `miniinfer/`、`minigpt/` 下的文件后，运行 `python3 scripts/sync_miniinfer.py`。
+
 **目录结构**
 
 ```
@@ -442,12 +448,41 @@ site/
     components/               可复用交互组件
     pages/                    首页、篇页、文章页、搜索索引
     layouts/  styles/         布局与设计系统
-  scripts/                    同步镜像、逐讲校验等
+  scripts/                    同步镜像、逐讲校验、导出/压缩 PDF 等
+  admin/                      运营后台（Worker 逻辑、D1 schema、前端 SPA、部署脚本）
   release/                    发布的《全书》PDF 成品（README 顶部下载链接指向这里）
-  tinylm/  minigpt/           玩具模型 / 迷你 GPT（数字与代码的来源）
+  tinylm/  miniinfer/  minigpt/ 玩具模型 / 迷你推理引擎 / 迷你 GPT（数字与代码的来源）
 ```
 
 > 网站构建读的是镜像 `site/miniinfer/`、`site/minigpt/`：文章新引用这些目录下的文件后，在 `site/` 下运行 `python3 scripts/sync_miniinfer.py` 同步。
+
+## 部署（Cloudflare）
+
+站点是一个 **Cloudflare Worker（Workers Static Assets）**——静态站与运营后台都由它发布，同时带着 **D1**（数据库）与 **Durable Object**（实时在线/光标房间），不是 Cloudflare Pages。
+
+- 线上：https://ai-infra-handbook.sunxiaohui2022.workers.dev
+- 配置在 `wrangler.jsonc`：`main=./admin/worker.js`（处理 `/api/*`）、`assets.directory=./dist`（静态站 + `dist/admin`）、D1 绑定 `DB`、Durable Object 绑定 `LIVE_ROOM`、后台口令 `ADMIN_PASSWORD`。
+
+三种发布方式，任选其一：
+
+1. **Git 集成自动部署**（推荐）：在 Cloudflare 控制台把本仓库连到这个 Worker，构建命令 `npm run build`、部署命令 `npx wrangler deploy`；之后每次 push 到 `main` 自动重建发布。
+2. **本地手动部署**：`npx wrangler login`（一次）→ `npm run build` → `npx wrangler deploy`。**务必先构建**：`wrangler deploy` 上传的是本地 `dist/`，跳过构建会把旧静态页覆盖回去。
+3. **一键脚本**：`sh admin/deploy/deploy-cloudflare.sh`。确保 D1 存在并建表、设置 `ADMIN_PASSWORD`，最后 `wrangler deploy`；若只用 `npx wrangler deploy`，D1 表结构由 Worker 首次请求自动补齐。
+
+> 只在**新增/改名/删除 Durable Object 类**时才需要在 `wrangler.jsonc` 的 `migrations` 里追加新 `tag`；改类内部代码不用动迁移。
+
+## 运营后台与统计
+
+后台位于 `/admin/`（口令登录，口令由 `ADMIN_PASSWORD` 决定），用 Cloudflare Worker + D1 实现的轻量看板：
+
+- **KPI**：累计浏览 / 平均停留 / 累计停留时长（全站口径，`AVG(dwell)`，含停留为 0 的访问）。
+- **实时在线**：当前在后台页面的人数。
+- **实时多人光标**：所有停在 `/admin/` 的人互相看到鼠标位置（WebSocket 经 Durable Object 单房间广播，跨 isolate 人人互见；本地 `admin/server.js` 自动回退 SSE）。
+- **学习热度**：每讲浏览量 / 停留时长排行（最近 24 小时与全站）。
+- **近 30 天走势**：每日浏览量、每日平均停留时长折线（单页停留 > 90 分钟按 90 分钟封顶，压掉挂机离群值）。
+- **全文 PDF 下载统计**：总下载与今日下载。
+
+数据链路：前台埋点（`/api/pv`、`/api/dwell` 心跳、`/api/pdfdl`）写入 D1 的 `pageviews` 等表；后台接口从 D1 聚合；埋点静默失败，不影响阅读。
 
 ## 参考与致谢
 
