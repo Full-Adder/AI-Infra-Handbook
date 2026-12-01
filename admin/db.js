@@ -180,7 +180,8 @@ const dailySeries = db.prepare(`
          COUNT(*) AS pv,
          COUNT(DISTINCT vid) AS uv,
          COALESCE(SUM(dwell),0) AS dw,
-         ROUND(AVG(dwell), 1) AS avgD
+         -- 今日均值对「挂机/忘关标签页」的超长会话极敏感：单页停留 > 60 分钟按 60 分钟封顶
+         ROUND(AVG(MIN(dwell, 3600)), 1) AS avgD
   FROM pageviews
   WHERE ts >= ?
   GROUP BY d ORDER BY d

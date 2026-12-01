@@ -277,11 +277,9 @@ function renderDwellChart(series) {
   const line = pts.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
   const area = `0,${H} ${line} ${W},${H}`;
 
-  // 底部日期刻度：均匀取最多 6 个（含首尾）
-  const xTickCount = Math.min(6, n);
+  // 底部日期刻度：每天一个刻度（含首尾），只标「日」避免 30 个日期挤在一排
   const xIdx = [];
-  if (xTickCount === 1) xIdx.push(0);
-  else for (let j = 0; j < xTickCount; j++) xIdx.push(Math.round((j * (n - 1)) / (xTickCount - 1)));
+  for (let j = 0; j < n; j++) xIdx.push(j);
 
   const yLabels = ticks.map((v) => {
     const pct = (yAt(v) / H) * 100;
@@ -295,7 +293,7 @@ function renderDwellChart(series) {
     `<line x1="0" y1="${yAt(v).toFixed(2)}" x2="${W}" y2="${yAt(v).toFixed(2)}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>`
   ).join('');
   const gridV = xIdx.map((i) =>
-    `<line x1="${xAt(i).toFixed(2)}" y1="0" x2="${xAt(i).toFixed(2)}" y2="${H}" stroke="var(--line)" stroke-width="0.5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`
+    `<line x1="${xAt(i).toFixed(2)}" y1="${H}" x2="${xAt(i).toFixed(2)}" y2="${H - 2.5}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>`
   ).join('');
 
   const xLabels = xIdx.map((i) => {
@@ -303,7 +301,7 @@ function renderDwellChart(series) {
     const st = pct === 0 ? 'left:0;transform:none'
       : pct === 100 ? 'left:100%;transform:translateX(-100%)'
       : `left:${pct.toFixed(2)}%;transform:translateX(-50%)`;
-    return `<span style="${st}">${data[i].d.slice(5)}</span>`;
+    return `<span style="${st}">${data[i].d.slice(8)}</span>`;
   }).join('');
 
   el.innerHTML = `
