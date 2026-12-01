@@ -130,7 +130,10 @@ def main():
             if best:
                 add_link(best[0], best[1], lec["page"], f"lecture {lec['id']}")
 
-    doc.save(outp, garbage=3, deflate=True)
+    # 不要用 garbage=3：它会对大文件做重复对象去重遍历（落盘前纯 GC），
+    # 一本 280MB/上千页的书能卡 20+ 分钟；garbage=1 只清未用对象、速度快，
+    # 压缩交给下游 ghostscript（npm run pdf:release）。deflate=True 保留内嵌流压缩。
+    doc.save(outp, garbage=1, deflate=True)
     print(f"已加导航：书签 {len(toc)} 条，目录可点击 {n_links} 处")
 
 
