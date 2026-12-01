@@ -602,3 +602,124 @@ document.addEventListener('visibilitychange', () => {
   await loadOverview().catch(() => {}); // 首屏完整加载一次
   startPolling();
 })();
+
+/* ============================================================
+   实时多人光标：让所有在线的人互相看到对方的鼠标。
+   - 线上：连 /api/live（WebSocket）→ Durable Object 房间，跨 isolate 广播
+   - 本地 npm run dev（Node server.js）：WebSocket 失败时回退到 SSE
+     （EventSource /api/live/stream + POST /api/live/cursor），保持预览可用
+   坐标统一用窗口比例 0~1，渲染时换算成 px。
+   ============================================================ */
+(function initLive() {
+  if (window.__liveInit) return;
+  window.__liveInit = true;
+
+  const PALETTE = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#f43f5e', '#6366f1'];
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const safeColor = (c) => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#3b82f6';
+
+  // 每个标签页一个独立身份（sessionStorage），同机两个标签页 = 两个“工程师”
+  let myId = '';
+  try { myId = sessionStorage.getItem('ai_live_id') || ''; } catch {}
+  if (!myId) {
+    myId = 'u' + Math.random().toString(36).slice(2, 8);
+    try { sessionStorage.setItem('ai_live_id', myId); } catch {}
+  }
+  let myName = '工程师 #' + myId.slice(-4);
+  let myColor = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+
+  const layer = document.createElement('div');
+  layer.className = 'cursor-layer';
+  document.body.appendChild(layer);
+  const cursors = new Map(); // id -> element
+
+  let mode = null;   // 'ws' | 'sse'
+  let ws = null;
+  let es = null;
+  let lastSend = 0;
+
+  function ensureCursor(id, name, color) {
+    let el = cursors.get(id);
+    if (el) return el;
+    const c = safeColor(color);
+    el = document.createElement('div');
+    el.className = 'remote-cursor';
+    el.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<path d="M5 3l14 8-6 1.5L10 20 5 3z" fill="' + c + '" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '</svg><span class="cursor-badge" style="background:' + c + '">' + esc(name || '读者') + '</span>';
+    el.style.transform = 'translate(-120px,-120px)';
+    layer.appendChild(el);
+    cursors.set(id, el);
+    return el;
+  }
+
+  function onLiveMessage(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'init') {
+      if (msg.myId) myId = msg.myId;
+      if (msg.myName) myName = msg.myName;
+      if (msg.myColor) myColor = msg.myColor;
+      myColor = safeColor(myColor);
+      updateOnlineCount(msg.onlineCount || 0);
+    } else if (msg.type === 'user_join') {
+      updateOnlineCount(msg.onlineCount || 0);
+      if (msg.id && msg.id !== myId) ensureCursor(msg.id, msg.name, msg.color);
+    } else if (msg.type === 'cursor') {
+      if (!msg.id || msg.id === myId) return;
+      const el = ensureCursor(msg.id, msg.name, msg.color);
+      el.style.transform = 'translate(' + (msg.x * innerWidth).toFixed(1) + 'px,' + (msg.y * innerHeight).toFixed(1) + 'px)';
+    } else if (msg.type === 'user_leave') {
+      updateOnlineCount(msg.onlineCount || 0);
+      const el = cursors.get(msg.id);
+      if (el) { el.remove(); cursors.delete(msg.id); }
+    }
+  }
+
+  function connectWS() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    let opened = false;
+    try {
+      ws = new WebSocket(proto + '//' + location.host + '/api/live');
+    } catch (e) { startSSE(); return; }
+    ws.onopen = () => {
+      opened = true; mode = 'ws';
+      ws.send(JSON.stringify({ type: 'register', id: myId, name: myName, color: myColor }));
+    };
+    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } onLiveMessage(m); };
+    ws.onerror = () => { if (!opened) startSSE(); try { ws.close(); } catch {} };
+    ws.onclose = () => { if (opened) { mode = null; setTimeout(connectWS, 4000); } };
+  }
+
+  function startSSE() {
+    if (mode === 'sse' || es) return;
+    mode = 'sse';
+    try {
+      es = new EventSource('/api/live/stream?id=' + encodeURIComponent(myId) +
+        '&name=' + encodeURIComponent(myName) + '&color=' + encodeURIComponent(myColor));
+      ['init', 'user_join', 'user_leave', 'cursor'].forEach((ev) => {
+        es.addEventListener(ev, (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } onLiveMessage(Object.assign({ type: ev }, m)); });
+      });
+    } catch {}
+  }
+
+  function sendCursor(x, y) {
+    if (mode === 'ws' && ws && ws.readyState === 1) {
+      ws.send(JSON.stringify({ type: 'cursor', x, y }));
+    } else if (mode === 'sse' && myId) {
+      // 本地 Node 服务：一次一个 fetch，节流到 ~20 次/秒
+      fetch('/api/live/cursor', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: myId, x, y, name: myName, color: myColor }),
+      }).catch(() => {});
+    }
+  }
+
+  connectWS();
+
+  window.addEventListener('mousemove', (e) => {
+    const now = Date.now();
+    if (now - lastSend < 50) return;
+    lastSend = now;
+    sendCursor(e.clientX / Math.max(1, innerWidth), e.clientY / Math.max(1, innerHeight));
+  }, { passive: true });
+})();

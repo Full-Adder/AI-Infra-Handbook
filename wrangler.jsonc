@@ -22,5 +22,15 @@
       "database_name": "ai-infra-handbook-db",
       "database_id": "2c8f5959-0f28-4fe8-a711-b3d797abdc70"
     }
+  ],
+  // 多人实时光标房间：/api/live 的 WebSocket 连接进入这个 Durable Object，
+  // 由它统一广播，跨 isolate 让所有在线读者互相看到鼠标。
+  "durable_objects": {
+    "bindings": [
+      { "name": "LIVE_ROOM", "class_name": "LiveRoom" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LiveRoom"] }
   ]
 }

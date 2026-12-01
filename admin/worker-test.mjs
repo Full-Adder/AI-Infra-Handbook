@@ -166,6 +166,8 @@ const admin = await call('GET', '/admin');
 assert('/admin 无斜杠 → 302', admin.status === 302, 'status=' + admin.status);
 assert('/admin → Location /admin/', admin.headers.get('location') === '/admin/');
 assert('站点路径走 ASSETS → 200', (await call('GET', '/')).status === 200);
+// 实时多人光标：未绑定 LIVE_ROOM（本地测试 env）时应返回 501，而不是误进 /api 兜底分支
+assert('/api/live 未绑定 LIVE_ROOM → 501', (await call('GET', '/api/live')).status === 501);
 
 // 11. 旧 schema 迁移：pageviews 没有 dwell 列时，首次请求自动补列（不走 pragma，用 try/catch）
 {
