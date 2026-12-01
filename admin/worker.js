@@ -293,10 +293,10 @@ async function getDashboard(env) {
   const lectures = await getLectureRanking(env, 20);
 
   // 近 30 天走势（补零）：dw=当日累计停留，avgD=当日每页平均停留
-  // 均值对「挂机/忘关标签页」的超长会话极敏感：单页停留 > 60 分钟按 60 分钟封顶
+  // 均值对「挂机/忘关标签页」的超长会话极敏感：单页停留 > 90 分钟按 90 分钟封顶
   const raw = await env.DB.prepare(
     `SELECT substr(ts, 1, 10) AS d, COUNT(*) AS pv, COUNT(DISTINCT vid) AS uv,
-            COALESCE(SUM(dwell),0) AS dw, ROUND(AVG(MIN(dwell, 3600)), 1) AS avgD
+            COALESCE(SUM(dwell),0) AS dw, ROUND(AVG(MIN(dwell, 5400)), 1) AS avgD
      FROM pageviews WHERE ts >= ? GROUP BY d ORDER BY d`
   ).bind(startDay).all();
   const map = {};
