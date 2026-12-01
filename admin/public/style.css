@@ -66,6 +66,8 @@ body {
   display: flex; align-items: center; gap: 14px; padding: 18px 0 14px;
   border-bottom: 1px solid var(--line); margin-bottom: 18px;
 }
+.brand { display: inline-flex; align-items: center; text-decoration: none; color: inherit; cursor: pointer; }
+.brand:hover .brand-title { color: var(--accent); }
 .brand-title { font-size: 18px; font-weight: 700; color: #0f172a; }
 .brand-sub { color: var(--muted); margin-left: 8px; font-size: 13px; font-weight: 400; }
 .spacer { flex: 1; }
