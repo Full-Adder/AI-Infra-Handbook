@@ -712,15 +712,24 @@ export class LiveRoom {
   constructor(state, env) {
     this.state = state;
     this.env = env;
-    this.sessions = new Map(); // ws -> { id, name, color, x, y }
     this.palette = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#f43f5e', '#6366f1'];
   }
 
+  // —— hibernation 安全：不把成员表放内存 —— //
+  // Durable Object 空闲十几秒会被休眠回收（WebSocket 仍存活）。构造函数会重跑，
+  // 任何内存 Map 都会清空，导致之后的消息被丢弃、光标“卡死”。因此：
+  //   * 成员关系用 state.getWebSockets() 实时取（hibernation 后依然准确）
+  //   * 每条连接的身份/坐标用 ws.serializeAttachment() 存到连接自身上（跟着休眠）
+  _peers() { return this.state.getWebSockets(); }
+  _count() { return this._peers().length; }
+  _read(ws) { try { return ws.deserializeAttachment() || {}; } catch { return {}; } }
+  _write(ws, obj) { try { ws.serializeAttachment(obj); } catch {} }
+
   _broadcast(msg, except) {
     const data = JSON.stringify(msg);
-    for (const [ws] of this.sessions) {
+    for (const ws of this._peers()) {
       if (ws === except) continue;
-      try { ws.send(data); } catch { this.sessions.delete(ws); }
+      try { ws.send(data); } catch {}
     }
   }
 
@@ -732,7 +741,7 @@ export class LiveRoom {
     const client = pair[0];
     const server = pair[1];
     this.state.acceptWebSocket(server);
-    this.sessions.set(server, {
+    this._write(server, {
       id: 'pending', name: '工程师',
       color: this.palette[Math.floor(Math.random() * this.palette.length)],
       x: null, y: null,
@@ -741,28 +750,35 @@ export class LiveRoom {
   }
 
   async webSocketMessage(ws, raw) {
-    const info = this.sessions.get(ws);
-    if (!info) return;
+    const info = this._read(ws);
     let msg;
     try { msg = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw)); } catch { return; }
 
     if (msg.type === 'register') {
-      info.id = String(msg.id || info.id).slice(0, 48);
-      info.name = String(msg.name || info.name).slice(0, 24);
+      info.id = String(msg.id || info.id || 'pending').slice(0, 48);
+      info.name = String(msg.name || info.name || '工程师').slice(0, 24);
       if (/^#[0-9a-f]{3,8}$/i.test(String(msg.color || ''))) info.color = msg.color;
-      ws.send(JSON.stringify({ type: 'init', myId: info.id, myColor: info.color, myName: info.name, onlineCount: this.sessions.size }));
-      this._broadcast({ type: 'user_join', id: info.id, name: info.name, color: info.color, onlineCount: this.sessions.size }, ws);
+      info.color = info.color || this.palette[0];
+      this._write(ws, info);
+      const count = this._count();
+      ws.send(JSON.stringify({ type: 'init', myId: info.id, myColor: info.color, myName: info.name, onlineCount: count }));
+      this._broadcast({ type: 'user_join', id: info.id, name: info.name, color: info.color, onlineCount: count }, ws);
       // 把房间里已有的人补发给新来者（含他们当前光标位置）
-      for (const [w, o] of this.sessions) {
-        if (w === ws || o.x == null) continue;
-        ws.send(JSON.stringify({ type: 'user_join', id: o.id, name: o.name, color: o.color, onlineCount: this.sessions.size }));
+      for (const w of this._peers()) {
+        if (w === ws) continue;
+        const o = this._read(w);
+        if (o.x == null) continue;
+        ws.send(JSON.stringify({ type: 'user_join', id: o.id, name: o.name, color: o.color, onlineCount: count }));
         ws.send(JSON.stringify({ type: 'cursor', id: o.id, x: o.x, y: o.y, name: o.name, color: o.color }));
       }
     } else if (msg.type === 'cursor') {
       const x = Number(msg.x), y = Number(msg.y);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      // 休眠被唤醒后如果还没 register（info.id 仍是 pending），先给个兜底身份，仍能广播
+      if (!info.id || info.id === 'pending') info.id = 'u' + Math.random().toString(36).slice(2, 8);
       info.x = Math.min(1, Math.max(0, x));
       info.y = Math.min(1, Math.max(0, y));
+      this._write(ws, info);
       this._broadcast({ type: 'cursor', id: info.id, x: info.x, y: info.y, name: info.name, color: info.color }, ws);
     }
   }
@@ -771,9 +787,11 @@ export class LiveRoom {
   async webSocketError(ws) { this._drop(ws); }
 
   _drop(ws) {
-    const info = this.sessions.get(ws);
-    this.sessions.delete(ws);
+    const info = this._read(ws);
     try { ws.close(); } catch {}
-    if (info) this._broadcast({ type: 'user_leave', id: info.id, onlineCount: this.sessions.size });
+    const remaining = this._peers().filter((w) => w !== ws).length;
+    if (info && info.id && info.id !== 'pending') {
+      this._broadcast({ type: 'user_leave', id: info.id, onlineCount: remaining });
+    }
   }
 }
