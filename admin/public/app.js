@@ -255,6 +255,14 @@ function fmtTick(v) {
   const m = Math.round((n / 60) * 10) / 10;
   return m + '分';
 }
+/* 折线上直接标注的紧凑数值：30 个点要挤得下，尽量短 */
+function fmtShort(v) {
+  const n = Math.round(Number(v) || 0);
+  if (n <= 0) return '';
+  if (n < 60) return n + '秒';
+  const m = n / 60;
+  return (m < 10 ? Math.round(m * 10) / 10 : Math.round(m)) + '分';
+}
 
 /* 近 30 天平均停留时长折线图：左侧纵轴刻度（秒/分自适应，几十秒的变化也看得清）
    + 横向网格 + 底部日期刻度；悬停每天显示具体数值。 */
@@ -304,6 +312,16 @@ function renderDwellChart(series) {
     return `<span style="${st}">${data[i].d.slice(8)}</span>`;
   }).join('');
 
+  // 每个点上方直接标出当日平均停留（不再只靠悬停）；近图顶的点标到下方，避免冒出图顶
+  const valLabels = pts.map((p) => {
+    const txt = fmtShort(p.v);
+    if (!txt) return '';
+    const pctX = (p.x / W) * 100;
+    const pctY = (p.y / H) * 100;
+    const ty = pctY < 14 ? 'translate(-50%, 30%)' : 'translate(-50%, -125%)';
+    return `<span class="dwell-val" style="left:${pctX.toFixed(2)}%;top:${pctY.toFixed(2)}%;transform:${ty}">${txt}</span>`;
+  }).join('');
+
   el.innerHTML = `
     <div class="dwell-chart">
       <div class="dwell-y">${yLabels}</div>
@@ -323,6 +341,7 @@ function renderDwellChart(series) {
               vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
             ${pts.map((p) => `<rect x="${(p.x - W / n / 2).toFixed(2)}" y="0" width="${(W / n).toFixed(2)}" height="${H}" fill="transparent"><title>${p.d} 平均停留 ${fmtDur(p.v)}</title></rect>`).join('')}
           </svg>
+          <div class="dwell-vals">${valLabels}</div>
         </div>
         <div class="dwell-x">${xLabels}</div>
       </div>
