@@ -2,6 +2,7 @@ node_modules/
 dist/
 .astro/
 exports/
+.workbuddy/
 .DS_Store
 
 # Python
