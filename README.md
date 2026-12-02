@@ -496,10 +496,20 @@ site/
 
 ## 许可
 
-本课程内容采用 CC BY-NC-SA 4.0 许可协议。主要用于免费学习与交流。
+### 课程内容（正文、配图）
+
+本课程原创正文、配图采用 CC BY-NC-SA 4.0 许可协议，主要用于免费学习与交流。
 
 转载或引用请注明作者「孙晓辉」或“扶摇Sun”或原文链接（ai-infra-handbook.sunxiaohui2022.workers.dev），不得用于商业用途（包括售卖、付费社群引流、付费资料包等），改编后的内容须以相同协议发布。
 
-完整法律文本见 [LICENSE](./LICENSE)，即 [署名—非商业性使用—相同方式共享 4.0 协议国际版](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.zh-hans)。Copyright © 2026 扶摇Sun（孙晓辉）。
+完整法律文本见 [LICENSE](./LICENSE)，即 [署名—非商业性使用—相同方式共享 4.0 协议国际版](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.zh-hans)。
 
-仓库中的第三方代码、字体、模板与参考资料保留各自的版权和许可声明，不因收录于本仓库而改用本许可协议；具体来源和使用条件见相应目录。
+### 网站源代码
+
+本仓库中的网站源代码（Astro + MDX 站点、运营后台 Worker、脚本与示例程序等）采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可协议。
+
+### 第三方资源
+
+仓库中的第三方代码、字体、模板与参考资料保留各自的版权和许可声明，不因收录于本仓库而改用本协议；具体来源和使用条件见相应目录。
+
+Copyright © 2026 扶摇Sun（孙晓辉）。
