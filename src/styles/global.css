@@ -533,6 +533,25 @@ body.is-read .ai-searchbtn { background: var(--paper); }
 .ai-gt-pre { display: flex; flex-wrap: wrap; gap: 6px; }
 .ai-gt-pre button { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--radius-pill); padding: 2px 10px; font-size: 12px; line-height: 20px; cursor: pointer; color: var(--ink-2); }
 .ai-gt-pre button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* 交互图卡片右下角的低调版权标识（随卡片定位，非大水印；转发不易删除） */
+.ai-gt, .ai-ms, .ai-fig, .ai-vp, .ai-mx, .ai-calc, .ai-board { position: relative; }
+.ai-gt::after, .ai-ms::after, .ai-fig::after, .ai-vp::after, .ai-mx::after, .ai-calc::after, .ai-board::after {
+  content: "@扶摇Sun";
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 1;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: .2px;
+  color: var(--ink-3);
+  opacity: .72;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .ai-gt-play { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
 .ai-gt-play label { flex: 1 1 220px; display: flex; align-items: center; gap: var(--space-3); font-size: 13px; }
 .ai-gt-play label b { font-family: var(--font-mono); color: var(--accent); display: inline-block; min-width: 32px; }

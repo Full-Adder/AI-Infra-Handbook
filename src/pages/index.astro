@@ -36,6 +36,12 @@ import { CH, chName } from '../data/course';
         })}
       </div>
     </div>
+
+    <div class="home-cc-wrap">
+      <footer class="home-cc" aria-label="版权与许可声明">
+        <p>本课程内容采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> 许可协议，主要用于免费学习与交流。转载或引用请注明作者「孙晓辉」或“扶摇Sun”或原文链接（<a href="https://ai-infra-handbook.sunxiaohui2022.workers.dev/" target="_blank" rel="noopener noreferrer">ai-infra-handbook.sunxiaohui2022.workers.dev</a>），不得用于商业用途（包括售卖、付费社群引流、付费资料包等），改编后的内容须以相同协议发布。</p>
+      </footer>
+    </div>
   </main>
 </Base>
 
@@ -151,5 +157,29 @@ import { CH, chName } from '../data/course';
     .ai-hero-stats {
       display: none;
     }
+  }
+
+  /* 首页页脚·版权声明：靠右下、宽度不超过 35%、自动换行 */
+  .home-cc-wrap {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 0 var(--space-8) var(--space-8);
+  }
+  .home-cc {
+    max-width: 35%;
+    margin: 24px 0 0 auto;
+    font-size: 11px;
+    line-height: 17px;
+    color: var(--ink-3);
+    opacity: .72;
+  }
+  .home-cc p { margin: 0; }
+  .home-cc a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); }
+  .home-cc a:hover { color: var(--ink-2); }
+  @media (max-width: 900px) {
+    .home-cc-wrap { padding-left: 16px; padding-right: 16px; }
+  }
+  @media (max-width: 600px) {
+    .home-cc { max-width: 100%; margin-top: 20px; }
   }
 </style>

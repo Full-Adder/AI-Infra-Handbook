@@ -41,6 +41,44 @@ def collect(page):
     return spans, lines
 
 
+WM_LINK = "https://ai-infra-handbook.sunxiaohui2022.workers.dev"
+WM_FONT = "china-s"
+
+
+# (文本, 字体, 与前一段的间距pt)：@/Sun/· 用拉丁字体，中文用 china-s
+WM_SEGS = [("@", "helv", 0), ("扶摇", "china-s", 0), ("Sun", "helv", 0),
+           ("·", "helv", 1.5), ("原始学习网站", "china-s", 1.5)]
+
+
+def add_watermark(doc, fontsize=7.5, color=(0.5, 0.5, 0.5), right_pad=42.5, bottom_pad=16, skip_pages=0):
+    """在每一页右下角盖一行低调版权标识。@/Sun/· 用拉丁字体(helv)、中文用
+    china-s，避免「Sun」按中文字形显得太宽；中间的点两侧留 1.5pt 间距。
+    点击“原始学习网站”跳转原文站点。"""
+    link = "原始学习网站"
+    try:
+        tw = [fitz.get_text_length(t, fontname=fn, fontsize=fontsize) for t, fn, g in WM_SEGS]
+    except Exception:
+        return
+    total = sum(w + g for w, (t, fn, g) in zip(tw, WM_SEGS))
+    link_w = tw[-1]
+    for idx, page in enumerate(doc):
+        if idx < skip_pages:
+            continue
+        y = page.rect.height - bottom_pad
+        x = page.rect.width - total - right_pad
+        cx = x
+        try:
+            for (t, fn, g), w in zip(WM_SEGS, tw):
+                cx += g
+                page.insert_text((cx, y), t, fontname=fn, fontsize=fontsize, color=color)
+                cx += w
+            r = fitz.Rect(cx - link_w, y - fontsize * 1.05, cx, y + fontsize * 0.15)
+            page.insert_link({"kind": fitz.LINK_URI, "from": r, "uri": WM_LINK})
+            page.draw_line((r.x0, r.y1 + 0.5), (r.x1, r.y1 + 0.5), color=color, width=0.5)
+        except Exception:
+            pass
+
+
 def main():
     if len(sys.argv) != 4:
         sys.exit(f"用法: {sys.argv[0]} <输入.pdf> <输出.pdf> <manifest.json>")
@@ -129,6 +167,9 @@ def main():
                     break
             if best:
                 add_link(best[0], best[1], lec["page"], f"lecture {lec['id']}")
+
+    # ---- 4) 内容页（跳过封面 1 页 + 目录 toc_pages 页）右下角低调版权标识 ----
+    add_watermark(doc, skip_pages=1 + toc_pages)
 
     # 不要用 garbage=3：它会对大文件做重复对象去重遍历（落盘前纯 GC），
     # 一本 280MB/上千页的书能卡 20+ 分钟；garbage=1 只清未用对象、速度快，
