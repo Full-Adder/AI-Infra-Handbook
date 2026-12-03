@@ -65,12 +65,11 @@ body {
 /* 顶部服务器说明条：自费免费文案 + 配置卡片 */
 .server-strip {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
-  margin: 16px 0 4px; padding: 12px 16px;
-  background: linear-gradient(120deg, #eef2ff 0%, #ecfdf5 100%);
+  margin: 20px 0 6px; padding: 12px 16px;
+  background: #ffffff;
   border: 1px solid var(--line); border-radius: var(--radius);
 }
 .ss-intro { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 320px; }
-.ss-gift { font-size: 20px; line-height: 1; flex: none; }
 .ss-text { display: flex; flex-direction: column; min-width: 0; }
 .ss-text b { font-size: 13.5px; font-weight: 700; color: #0f172a; line-height: 1.5; }
 .ss-sub { font-size: 12px; color: var(--muted); }
