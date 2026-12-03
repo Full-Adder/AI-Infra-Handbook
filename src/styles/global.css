@@ -413,7 +413,7 @@ body.is-read .ai-read { min-height: 100vh; }
 @media (max-width: 860px) {
   body.is-read .ai-side { top: 0; }
 }
-.ai-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 460px) minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: 0 var(--space-6); background: var(--paper-glass); -webkit-backdrop-filter: saturate(1.5) blur(12px); backdrop-filter: saturate(1.5) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.ai-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 414px) minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: 0 var(--space-6); background: var(--paper-glass); -webkit-backdrop-filter: saturate(1.5) blur(12px); backdrop-filter: saturate(1.5) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
 body.is-read .ai-top { background: var(--surface-glass); }
 .ai-top.is-scrolled { border-bottom-color: var(--line); }
 .ai-top-l { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
