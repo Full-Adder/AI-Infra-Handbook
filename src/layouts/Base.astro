@@ -43,6 +43,16 @@ const { title, view } = Astro.props;
               <img class="ai-top-sph-icon" src="/video-account.svg" alt="" aria-hidden="true" />
               <span class="ai-top-sph-pop"><img src="/gzh.jpg" alt="视频号二维码" /></span>
             </span>
+            <span class="ai-top-contact ai-top-mail" role="button" tabindex="0" title="邮箱" aria-label="邮箱：sunxiaohui2022@gmail.com" aria-expanded="false" aria-haspopup="true">
+              <svg class="ai-top-mail-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.2 4.7 8 8.6l5.8-3.9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="ai-top-mail-pop">
+                <span class="ai-top-mail-title">邮箱</span>
+                <span class="ai-top-mail-row">
+                  <span class="ai-top-mail-addr">sunxiaohui2022@gmail.com</span>
+                  <button class="ai-top-mail-copy" type="button" data-mail="sunxiaohui2022@gmail.com">复制</button>
+                </span>
+              </span>
+            </span>
             <a class="ai-top-fb" href="/feedback">反馈</a>
           </div>
         </header>
@@ -131,6 +141,46 @@ const { title, view } = Astro.props;
         else if (e.key === 'ArrowUp') { e.preventDefault(); psel = Math.max(psel - 1, 0); draw(); }
         else if (e.key === 'Enter') { e.preventDefault(); pick(psel); }
       });
+      /* ---------- 顶栏邮箱：点击展开 + 一键复制 ---------- */
+      const mail = document.querySelector<HTMLElement>('.ai-top-mail');
+      const mailBtn = mail?.querySelector<HTMLButtonElement>('.ai-top-mail-copy');
+      if (mail && mailBtn) {
+        const addr = mailBtn.dataset.mail || '';
+        const orig = mailBtn.textContent;
+        const setOpen = (open: boolean) => mail.setAttribute('aria-expanded', String(open));
+        const toggle = () => setOpen(mail.getAttribute('aria-expanded') !== 'true');
+        mail.addEventListener('click', (e) => {
+          if ((e.target as HTMLElement).closest('.ai-top-mail-copy')) return;
+          e.preventDefault();
+          toggle();
+        });
+        mail.addEventListener('keydown', (e) => {
+          if ((e.target as HTMLElement).closest('.ai-top-mail-copy')) return;
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+          else if (e.key === 'Escape') { setOpen(false); }
+        });
+        mailBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(addr);
+          } catch {
+            const ta = document.createElement('textarea');
+            ta.value = addr;
+            ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            document.execCommand('copy'); ta.remove();
+          }
+          mailBtn.textContent = '已复制';
+          mailBtn.classList.add('is-done');
+          setTimeout(() => { mailBtn.textContent = orig; mailBtn.classList.remove('is-done'); }, 1600);
+        });
+        mail.addEventListener('focusout', (e) => {
+          if (!mail.contains(e.relatedTarget as Node)) setOpen(false);
+        });
+        document.addEventListener('click', (e) => {
+          if (!mail.contains(e.target as Node)) setOpen(false);
+        });
+      }
     </script>
 
     <script>

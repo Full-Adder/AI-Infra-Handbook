@@ -29,7 +29,7 @@ import Note from '../../components/Note.astro';
 
 
 $$
-(a \text{cos}φ - b \text{sin}φ,\text{ }a \text{sin}φ + b \text{cos}φ)
+(a\cos\varphi - b\sin\varphi,\ a\sin\varphi + b\cos\varphi)
 $$
 
 
@@ -43,7 +43,7 @@ RoPE 的规则是：**位置为 m 的词，它的 q 向量旋转 m·θ；位置�
 
 
 $$
-(\text{旋转}mθ \text{后的}\mathbf{q}) \cdot (\text{旋转}nθ \text{后的}\mathbf{k}) \text{只取决于}m - n
+(\text{旋转 } m\theta \text{ 后的 }\mathbf{q}) \cdot (\text{旋转 } n\theta \text{ 后的 }\mathbf{k}) \text{ 只取决于 } m - n
 $$
 
 
@@ -57,7 +57,7 @@ $$
 
 
 $$
-\text{第}i \text{对的转速}θ_{i} = \text{base}^{-2i/d}
+\text{第 } i \text{ 对的转速 } \theta_i = \mathrm{base}^{-2i/d}
 $$
 
 
@@ -100,12 +100,15 @@ RoPE 只改 q 和 k，不改 v，也不改残差流。词向量里不再混着�
 
 ### 1. 维度配对的两种风格：交替配对 vs 半半拆分
 
-在数学推导中，我们习惯写成相邻维度两两配对 $[x_0, x_1], [x_2, x_3]$（交替配对，Interleaved 风格）。
+在数学推导中，我们习惯写成相邻维度两两配对 %%[x_0, x_1], [x_2, x_3]%%（交替配对，Interleaved 风格）。
 
 但在真正的开源大模型工程实现（如 Meta 官方的 Llama、Hugging Face Transformers）中，绝大多数采用了**前半段与后半段配对（Half-Split 风格）**：
-- 把一个 128 维的向量前一半切出来当 $x_1 = x[0:64]$，后一半切出来当 $x_2 = x[64:128]$；
+- 把一个 128 维的向量前一半切出来当 %%x_1 = x[0:64]%%，后一半切出来当 %%x_2 = x[64:128]%%；
 - 旋转公式在向量化层面上写作：
-  $$x_{\text{rot}} = [x_1 \odot \cos \theta - x_2 \odot \sin \theta, \quad x_1 \odot \sin \theta + x_2 \odot \cos \theta]$$
+
+$$
+x_{\text{rot}} = [x_1 \odot \cos \theta - x_2 \odot \sin \theta,\quad x_1 \odot \sin \theta + x_2 \odot \cos \theta]
+$$
 
 为什么工程上偏爱这种 Half-Split？
 因为在 GPU 底层访存中，一次性读取连续的 64 个浮点数（连续内存），比每隔 1 个元素跳跃读取（步长为 2 的跨步访存）对硬件的内存合并（Coalesced Access）友好得多，能直接利用硬件的向量化加载指令。
@@ -114,9 +117,9 @@ RoPE 只改 q 和 k，不改 v，也不改残差流。词向量里不再混着�
 
 ### 2. 预计算查找表（Precomputed Freqs Cis）
 
-三角函数 $\cos$ 和 $\sin$ 在 GPU 硬件里的计算是相当昂贵的（需要几十个时钟周期的多项式逼近）。如果每个 token 在每一层注意力计算时都现场去算一次三角函数，开销巨大。
+三角函数 %%\cos%% 和 %%\sin%% 在 GPU 硬件里的计算是相当昂贵的（需要几十个时钟周期的多项式逼近）。如果每个 token 在每一层注意力计算时都现场去算一次三角函数，开销巨大。
 
-因此，推理引擎在启动加载模型时，会根据配置的最大上下文长度（如 131072），**提前在显存里把所有位置 $m$ 和所有维度的 $\cos$、$\sin$ 计算好，存成一张巨大的二维浮点查找表**（常被称为 `freqs_cis`）。在运行前向传播时，线程只需要拿着当前的 token 相对位置索引（Position ID），直接从表里读取对应的行进行乘加，完全没有现场三角函数的运算开销。
+因此，推理引擎在启动加载模型时，会根据配置的最大上下文长度（如 131072），**提前在显存里把所有位置 %%m%% 和所有维度的 %%\cos%%、%%\sin%% 计算好，存成一张巨大的二维浮点查找表**（常被称为 `freqs_cis`）。在运行前向传播时，线程只需要拿着当前的 token 相对位置索引（Position ID），直接从表里读取对应的行进行乘加，完全没有现场三角函数的运算开销。
 
 ### 3. Fused RoPE 算子融合
 

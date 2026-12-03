@@ -50,9 +50,9 @@ import Note from '../../components/Note.astro';
 
 ## 显存与计算：滑动窗口与 Attention Sink
 
-另一类思路是从结构上限制注意力的范围。最直接的是**滑动窗口注意力**（Sliding Window Attention）：每个 token 只看自己和前面最近的 $W$ 个 token，再远的就不看了。
+另一类思路是从结构上限制注意力的范围。最直接的是**滑动窗口注意力**（Sliding Window Attention）：每个 token 只看自己和前面最近的 %%W%% 个 token，再远的就不看了。
 
-这样，KV Cache 最多只需要存 $W$ 个 token，不再随上下文增长；每个 token 的打分也只有 $W$ 次。Mistral 7B 用的窗口是 4096：上下文 131072 时，完整注意力的 KV Cache 要 16 GiB，窗口只要 0.5 GiB。
+这样，KV Cache 最多只需要存 %%W%% 个 token，不再随上下文增长；每个 token 的打分也只有 %%W%% 次。Mistral 7B 用的窗口是 4096：上下文 131072 时，完整注意力的 KV Cache 要 16 GiB，窗口只要 0.5 GiB。
 
 那更远的信息就完全丢了吗？不完全是。信息可以在层与层之间“接力”：第 1 层里，第 i 个 token 看到了前面 W 个；第 2 层里，它再去看前面 W 个 token，而那些 token 在第 1 层已经各自看过更前面的 W 个……叠 L 层，信息最远能从 L × W 个位置之前传过来。
 
@@ -66,7 +66,7 @@ import Note from '../../components/Note.astro';
 一旦纯滑动窗口把最开头的这几个 token 丢弃，原本倾倒在它们身上的巨大注意力权重无处可去，就会随机泛滥到窗口内的正常词汇上，直接摧毁后续所有层的数值平衡。
 
 因此，现代长文本流式推理的实现标准是**固定保留 + 动态滚动**：
-KV Cache 中永久锁定最开头的 4 个 token 作为 Attention Sink，后面再接容量为 $W$ 的动态滑动窗口。显存上限始终只有 $4 + W$，却能让模型稳定生成数十万 token 而不崩盘。
+KV Cache 中永久锁定最开头的 4 个 token 作为 Attention Sink，后面再接容量为 %%W%% 的动态滑动窗口。显存上限始终只有 %%4 + W%%，却能让模型稳定生成数十万 token 而不崩盘。
 
 下面的演示展示了滑动窗口的层间接力以及 RoPE 维度的转角变化。
 
