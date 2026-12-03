@@ -76,15 +76,17 @@
 
   .ai-msg { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 18px; }
   .ai-msg-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .ai-msg-role { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #f3f4f6; color: #6b7280; font-weight: 500; }
   .ai-msg-kind { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #eef0f6; color: #4b5563; }
   .ai-msg-kind.k-bug { background: #fdecec; color: #b91c1c; }
   .ai-msg-kind.k-suggest { background: #eef2ff; color: #3730a3; }
   .ai-msg-kind.k-praise { background: #ecfdf5; color: #047857; }
   .ai-msg-time { font-size: 12px; color: #9ca3af; margin-left: auto; }
   .ai-msg-content { margin: 0; font-size: 14px; line-height: 1.75; color: #1f2937; white-space: pre-wrap; word-break: break-word; }
-  .ai-msg-reply { margin-top: 12px; padding: 12px 14px; background: #f8fafc; border-left: 3px solid #16193c; border-radius: 8px; }
-  .ai-reply-label { display: inline-block; font-size: 12px; font-weight: 600; color: #16193c; margin-bottom: 4px; }
-  .ai-reply-label::before { content: '管理员回复 · '; font-weight: 400; color: #9ca3af; }
+  .ai-msg-reply { margin-top: 12px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e5e7eb; border-left: 3px solid #16193c; border-radius: 8px; }
+  .ai-reply-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .ai-reply-badge { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #16193c; color: #fff; }
+  .ai-reply-time { font-size: 12px; color: #9ca3af; }
   .ai-msg-reply p { margin: 0; font-size: 13.5px; line-height: 1.7; color: #374151; white-space: pre-wrap; word-break: break-word; }
   .ai-msg-wait { margin-top: 10px; font-size: 12px; color: #9ca3af; }
 </style>
@@ -128,12 +130,16 @@
         const reply = (m.reply || '').trim();
         const replyHtml = reply
           ? `<div class="ai-msg-reply">
-               <span class="ai-reply-label">${esc(fmtTime(m.reply_at))}</span>
+               <div class="ai-reply-head">
+                 <span class="ai-reply-badge">管理员回复</span>
+                 <span class="ai-reply-time">${esc(fmtTime(m.reply_at))}</span>
+               </div>
                <p>${esc(reply)}</p>
              </div>`
           : `<div class="ai-msg-wait">待管理员回复</div>`;
         return `<article class="ai-msg">
             <div class="ai-msg-top">
+              <span class="ai-msg-role">访客</span>
               <span class="ai-msg-kind k-${kind}">${kindText}</span>
               <span class="ai-msg-time">${esc(fmtTime(m.ts))}</span>
             </div>
