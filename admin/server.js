@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   db, recordVisit, addDwell, getDashboard, getLectureRanking, getLivePresence,
   getVisitorList, getVisitorDetail,
-  addFeedback, listFeedback, setFeedbackStatus, setFeedbackReply, listPublicBoard,
+  addFeedback, listFeedback, setFeedbackStatus, setFeedbackReply, deleteFeedback, listPublicBoard,
   addPdfDownload, getPdfStats,
   createSession, validSession, deleteSession,
 } from './db.js';
@@ -74,7 +74,7 @@ function send(res, status, obj, headers = {}) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': cors,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Cache-Control': 'no-store',
     ...headers,
@@ -95,7 +95,19 @@ function readBody(req) {
   });
 }
 function requireAuth(req) {
-  return 'no-auth'; // 免密访问
+  const auth = req.headers['authorization'] || '';
+  const m = String(auth).match(/^Bearer\s+(\S+)$/i);
+  const token = m ? m[1] : '';
+  if (!token) return null;
+  return validSession(token) ? token : null;
+}
+// 常量时间口令比对（长度不同直接拒绝，不泄露长度信息）
+function safeEqual(a, b) {
+  const x = String(a || ''), y = String(b || '');
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return diff === 0;
 }
 function pathFrom(trackPath) { return trackPath || ''; }
 // 取客户端 IP：优先 X-Forwarded-For（反代/网关），其次 socket 地址；去掉 IPv4 映射前缀
@@ -276,21 +288,18 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/admin/login' && req.method === 'POST') {
-      const token = 'no-auth';
+      const expected = config.adminPassword || '';
+      if (!expected) return send(res, 500, { error: 'no_admin_password', message: '服务端未配置管理密码' });
+      const body = await readBody(req);
+      if (!safeEqual(body.password, expected)) {
+        return send(res, 401, { error: 'bad_password', message: '管理密码错误' });
+      }
+      const token = randomBytes(24).toString('base64url');
+      createSession(token, new Date(Date.now() + SESSION_TTL_MS).toISOString());
       return send(res, 200, { ok: true, token, expires: SESSION_TTL_MS });
     }
 
-    // 以下均为需要登录的后台接口
-    const token = requireAuth(req);
-    if (!token) return send(res, 401, { error: '未登录' });
-
-    if (url.pathname === '/api/admin/me' && req.method === 'GET') {
-      return send(res, 200, { ok: true });
-    }
-    if (url.pathname === '/api/admin/logout' && req.method === 'POST') {
-      deleteSession(token);
-      return send(res, 200, { ok: true });
-    }
+    // 公开看板接口：统计类对所有访客开放（顶栏「访问数据」直接打开本页）
     if (url.pathname === '/api/admin/stats' && req.method === 'GET') {
       // getDashboard 内已包含真实的在线人数、定位数与按城市聚合的地图节点（见 db.js getLivePresence）
       return send(res, 200, getDashboard());
@@ -306,6 +315,18 @@ const server = createServer(async (req, res) => {
       const limit = Math.min(Number(url.searchParams.get('limit') || 25), 50);
       return send(res, 200, getLectureRanking(limit));
     }
+
+    // 以下敏感接口（访客 IP/轨迹、反馈详情/联系信息）：必须管理员登录
+    const token = requireAuth(req);
+    if (!token) return send(res, 401, { error: '需要管理员登录' });
+
+    if (url.pathname === '/api/admin/me' && req.method === 'GET') {
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/admin/logout' && req.method === 'POST') {
+      deleteSession(token);
+      return send(res, 200, { ok: true });
+    }
     if (url.pathname === '/api/admin/visitors' && req.method === 'GET') {
       const vid = url.searchParams.get('vid');
       if (vid) return send(res, 200, { detail: getVisitorDetail(vid) });
@@ -316,15 +337,16 @@ const server = createServer(async (req, res) => {
       const status = url.searchParams.get('status') || 'all';
       return send(res, 200, { list: listFeedback(status) });
     }
-    // 管理员回复（先于状态变更匹配，路径更具体）；需管理密码
+    // 删除反馈（仅管理员）
+    const delM = url.pathname.match(/^\/api\/admin\/feedback\/(\d+)$/);
+    if (delM && req.method === 'DELETE') {
+      deleteFeedback(Number(delM[1]));
+      return send(res, 200, { ok: true });
+    }
+    // 管理员回复：已过登录校验，直接保存
     const replyM = url.pathname.match(/^\/api\/admin\/feedback\/(\d+)\/reply$/);
     if (replyM && req.method === 'POST') {
-      const expected = config.adminPassword || '';
-      if (!expected) return send(res, 500, { error: 'no_admin_password', message: '服务端未配置管理密码' });
       const body = await readBody(req);
-      if (String(body.password || '') !== expected) {
-        return send(res, 401, { error: 'bad_password', message: '管理密码错误' });
-      }
       setFeedbackReply(Number(replyM[1]), body.reply);
       return send(res, 200, { ok: true });
     }
@@ -344,7 +366,7 @@ const server = createServer(async (req, res) => {
 
 server.listen(config.port, () => {
   console.log(`\n运营后台已启动`);
-  console.log(`  后台页面  http://localhost:${config.port}/admin（已开启免密访问）`);
+  console.log(`  后台页面  http://localhost:${config.port}/admin（访客仅看统计；访客明细/反馈意见需登录）`);
   console.log(`  统计接口  http://localhost:${config.port}/api/*`);
   console.log(`  访问数据  ${__dirname}/data/app.db\n`);
 });

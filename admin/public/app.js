@@ -6,14 +6,34 @@ const app = $('#app');
 let currentTab = 'overview';
 let fbFilter = 'all';
 
+/* ---------- 管理员会话（token 只放本标签页的 sessionStorage） ---------- */
+const TOKEN_KEY = 'admin_token';
+function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
+function setToken(t) {
+  try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch {}
+}
+
 /* ---------- 通用 API 请求 ---------- */
 async function api(path, { method = 'GET', body } = {}) {
   const headers = { 'Content-Type': 'application/json' };
+  const t = token();
+  if (t) headers.Authorization = 'Bearer ' + t;
   const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401) throw new Error('unauthorized');
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
   return data;
+}
+
+/* ---------- 管理员登录态：控制「访客明细」「反馈意见」两个标签的显隐 ---------- */
+function applyAdminState(on) {
+  $$('.tab--admin').forEach((t) => { t.hidden = !on; });
+  const btn = $('#adminLoginBtn');
+  if (btn) {
+    btn.textContent = on ? '管理员已登录 · 退出' : '管理员登录';
+    btn.classList.toggle('is-on', on);
+    btn.title = on ? '点击退出管理员登录' : '输入管理密码后可查看访客明细与反馈意见';
+  }
 }
 
 /* ---------- 切换 Tab ---------- */
@@ -375,7 +395,9 @@ async function loadLectures() {
 
 /* ---------- 4. 保留的管理功能：访客明细 (IP + 轨迹) ---------- */
 async function loadVisitors() {
-  const d = await api('/api/admin/visitors?limit=100');
+  let d;
+  try { d = await api('/api/admin/visitors?limit=100'); }
+  catch (e) { if (e.message === 'unauthorized' && token()) noteUnauthorized(); return; }
   const rows = $('#visitorRows');
   const empty = $('#visitorEmpty');
   const list = d.list || [];
@@ -422,8 +444,25 @@ async function toggleVisitor(tr) {
 let replyTargetId = null;
 let fbCache = [];
 
+/** 只刷「待处理」徽标，不渲染表格：登录后 / 刷新页面时就能看到准确数字，无需先点开标签。 */
+async function refreshFeedbackBadge() {
+  const badge = $('#fbBadge');
+  if (!badge) return;
+  if (!token()) { badge.textContent = '0'; badge.classList.add('zero'); return; }
+  try {
+    const d = await api('/api/admin/feedback?status=all');
+    const n = (d.list || []).filter((f) => f.status === 'new').length;
+    badge.textContent = String(n);
+    badge.classList.toggle('zero', n === 0);
+  } catch (e) {
+    if (e.message === 'unauthorized' && token()) noteUnauthorized();
+  }
+}
+
 async function loadFeedback() {
-  const d = await api('/api/admin/feedback?status=' + fbFilter);
+  let d;
+  try { d = await api('/api/admin/feedback?status=' + fbFilter); }
+  catch (e) { if (e.message === 'unauthorized' && token()) noteUnauthorized(); return; }
   const list = d.list || [];
   fbCache = list;
   const rows = $('#feedbackRows');
@@ -458,6 +497,7 @@ async function loadFeedback() {
         ${f.status !== 'done' ? `<button class="mini ghost" data-act="done" data-id="${f.id}">处理</button>` : ''}
         ${f.status !== 'ignored' ? `<button class="mini ghost" data-act="ignored" data-id="${f.id}">忽略</button>` : ''}
         ${f.status !== 'new' ? `<button class="mini ghost" data-act="new" data-id="${f.id}">重置</button>` : ''}
+        <button class="mini danger" data-del="${f.id}">删除</button>
       </td>
     </tr>
   `;
@@ -468,6 +508,22 @@ async function loadFeedback() {
   $$('#feedbackRows [data-reply]').forEach((b) =>
     b.addEventListener('click', () => openReply(Number(b.dataset.reply)))
   );
+  $$('#feedbackRows [data-del]').forEach((b) =>
+    b.addEventListener('click', () => delFeedback(b.dataset.del))
+  );
+}
+
+async function delFeedback(id) {
+  if (!confirm('确定删除这条反馈吗？删除后不可恢复，公开留言板上也会消失。')) return;
+  try {
+    await api('/api/admin/feedback/' + id, { method: 'DELETE' });
+    await loadFeedback();
+    refreshFeedbackBadge();
+    if (fbFilter === 'all' && currentTab === 'overview') loadOverview();
+  } catch (e) {
+    if (e.message === 'unauthorized' && token()) noteUnauthorized();
+    else alert('删除失败：' + (e.message || '请重试'));
+  }
 }
 
 // 打开回复面板
@@ -478,7 +534,6 @@ function openReply(id) {
   if (!panel) return;
   $('#replyQuote').textContent = item ? item.content : '';
   $('#replyText').value = item ? (item.reply || '') : '';
-  $('#replyPassword').value = sessionStorage.getItem('admin_pw') || '';
   $('#replyStatus').textContent = '';
   panel.hidden = false;
   panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -487,28 +542,29 @@ function openReply(id) {
 
 async function saveReply() {
   if (!replyTargetId) return;
-  const pw = $('#replyPassword').value;
   const reply = $('#replyText').value;
   const st = $('#replyStatus');
   const btn = $('#replySave');
-  if (!pw) { st.textContent = '请先输入管理密码'; st.className = 'reply-status err'; return; }
   btn.disabled = true;
   st.textContent = '保存中…'; st.className = 'reply-status';
   try {
+    const headers = { 'Content-Type': 'application/json' };
+    const t = token();
+    if (t) headers.Authorization = 'Bearer ' + t;
     const res = await fetch('/api/admin/feedback/' + replyTargetId + '/reply', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: pw, reply }),
+      headers,
+      body: JSON.stringify({ reply }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
-    sessionStorage.setItem('admin_pw', pw);
     st.textContent = '✅ 已保存'; st.className = 'reply-status ok';
     await loadFeedback();
     setTimeout(() => { const p = $('#replyPanel'); if (p) p.hidden = true; }, 700);
   } catch (e) {
     st.textContent = e.message || '保存失败';
     st.className = 'reply-status err';
+    if (e.message === 'unauthorized') { closeAdmin(true); }
   } finally {
     btn.disabled = false;
   }
@@ -517,6 +573,7 @@ async function saveReply() {
 async function setFb(status, id) {
   await api('/api/admin/feedback/' + id, { method: 'POST', body: { status } });
   loadFeedback();
+  refreshFeedbackBadge();
   if (fbFilter === 'all' && currentTab === 'overview') loadOverview();
 }
 
@@ -588,17 +645,72 @@ const REFRESH_MS = 180000;
 let overviewTimer = null;
 function startPolling() {
   if (overviewTimer) return;
+  let tick = 0;
   overviewTimer = setInterval(() => {
     if (currentTab === 'overview' && !document.hidden) {
       loadPresence().catch(() => {});
     }
+    // 已登录时大约每 6 分钟同步一次待处理数（不必等点开标签）
+    if (token() && !document.hidden && ++tick % 2 === 0) refreshFeedbackBadge();
   }, REFRESH_MS);
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && currentTab === 'overview') loadPresence().catch(() => {});
+  if (!document.hidden && token()) refreshFeedbackBadge();
 });
 
+/* ---------- 管理员登录 / 退出（右下角淡入口，登录后放出两个专属标签） ---------- */
+function openAdminModal() {
+  const m = $('#adminModal'); if (!m) return;
+  m.hidden = false;
+  const st = $('#adminStatus'); if (st) { st.textContent = ''; st.className = 'admin-status'; }
+  const inp = $('#adminPassword'); if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 0); }
+}
+function noteUnauthorized() { setToken(''); applyAdminState(false); }
+async function doLogin(pw) {
+  const st = $('#adminStatus');
+  try {
+    const d = await api('/api/admin/login', { method: 'POST', body: { password: pw } });
+    setToken(d.token || '');
+    applyAdminState(true);
+    refreshFeedbackBadge();
+    const m = $('#adminModal'); if (m) m.hidden = true;
+    return true;
+  } catch {
+    if (st) { st.textContent = '密码错误，请重新输入'; st.className = 'admin-status err'; }
+    return false;
+  }
+}
+async function logout() {
+  try { await api('/api/admin/logout', { method: 'POST' }); } catch {}
+  setToken('');
+  applyAdminState(false);
+  setActiveTab('overview');
+}
+const adminBtn = $('#adminLoginBtn');
+if (adminBtn) adminBtn.addEventListener('click', () => {
+  if (token()) logout();
+  else openAdminModal();
+});
+const adminForm = $('#adminForm');
+if (adminForm) adminForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const inp = $('#adminPassword');
+  if (inp) await doLogin(inp.value);
+});
+const adminCancel = $('#adminCancel');
+if (adminCancel) adminCancel.addEventListener('click', () => { const m = $('#adminModal'); if (m) m.hidden = true; });
+const adminModal = $('#adminModal');
+if (adminModal) adminModal.addEventListener('mousedown', (e) => { if (e.target === adminModal) adminModal.hidden = true; });
+
 (async function init() {
+  // 恢复会话：有 token 就校验一次；无效则回到游客态
+  if (token()) {
+    try { await api('/api/admin/me'); applyAdminState(true); refreshFeedbackBadge(); }
+    catch { noteUnauthorized(); }
+  } else {
+    applyAdminState(false);
+  }
   await loadOverview().catch(() => {}); // 首屏完整加载一次
   startPolling();
 })();

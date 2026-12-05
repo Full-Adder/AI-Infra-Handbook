@@ -374,6 +374,11 @@ export function setFeedbackReply(id, reply) {
   return { ok: true };
 }
 
+export function deleteFeedback(id) {
+  db.prepare(`DELETE FROM feedback WHERE id = ?`).run(id);
+  return { ok: true };
+}
+
 /** 公开留言板：只返回可公开展示的字段（不含 vid / contact / ua / ip 等隐私）。 */
 export function listPublicBoard(limit = 100) {
   return db.prepare(`

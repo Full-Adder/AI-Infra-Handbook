@@ -34,7 +34,7 @@ const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj)
   headers: {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Cache-Control': 'no-store',
     ...extra,
@@ -205,8 +205,31 @@ async function createSession(env, token) {
   await env.DB.prepare('INSERT INTO sessions (token, created_at, expires_at) VALUES (?, ?, ?)')
     .bind(token, new Date(now).toISOString(), new Date(now + SESSION_TTL_MS).toISOString()).run();
 }
+// 从 Authorization: Bearer <token> 取会话令牌
+function bearer(request) {
+  const auth = request.headers.get('authorization') || '';
+  const m = auth.match(/^Bearer\s+(\S+)$/i);
+  return m ? m[1] : '';
+}
+// 校验会话令牌是否存在且未过期；通过返回 token，否则 null
 async function requireAuth(env, request) {
-  return 'no-auth'; // 免密访问
+  const token = bearer(request);
+  if (!token) return null;
+  const row = await env.DB.prepare('SELECT expires_at FROM sessions WHERE token = ?').bind(token).first();
+  if (!row) return null;
+  if (Date.parse(row.expires_at) <= Date.now()) {
+    try { await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run(); } catch {}
+    return null;
+  }
+  return token;
+}
+// 常量时间口令比对（长度不同直接拒绝，不泄露长度信息）
+function safeEqual(a, b) {
+  const x = String(a || ''), y = String(b || '');
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return diff === 0;
 }
 
 /* ---------- 访问统计 ---------- */
@@ -390,6 +413,10 @@ async function setFeedbackReply(env, id, reply) {
   const at = text ? new Date().toISOString() : '';
   await env.DB.prepare('UPDATE feedback SET reply = ?, reply_at = ?, status = ? WHERE id = ?')
     .bind(text, at, text ? 'done' : 'new', id).run();
+  return { ok: true };
+}
+async function deleteFeedback(env, id) {
+  await env.DB.prepare('DELETE FROM feedback WHERE id = ?').bind(id).run();
   return { ok: true };
 }
 /** 公开留言板：仅暴露可公开字段（不含 vid / contact / ua / ip）。被忽略的留言不展示。 */
@@ -583,20 +610,20 @@ async function handleApi(request, env, url) {
 
   // 后台接口
   if (/^\/api\/admin\//.test(path)) {
-    // 登录不需要鉴权（免密）
+    // 登录：核对管理密码，成功后发一个 12 小时有效的会话 token
     if (path === '/api/admin/login' && method === 'POST') {
-      return json({ token: 'no-auth' });
+      const body = await readBody(request);
+      const expected = env.ADMIN_PASSWORD || '';
+      if (!expected) return json({ error: 'no_admin_password', message: '服务端未配置管理密码' }, 500);
+      if (!safeEqual(body.password, expected)) {
+        return json({ error: 'bad_password', message: '管理密码错误' }, 401);
+      }
+      const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+      await createSession(env, token);
+      return json({ ok: true, token, expires: SESSION_TTL_MS });
     }
 
-    const token = await requireAuth(env, request);
-    if (!token) return json({ error: 'unauthorized' }, 401);
-
-    if (path === '/api/admin/me') return json({ ok: true });
-    if (path === '/api/admin/logout' && method === 'POST') {
-      await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
-      return json({ ok: true });
-    }
-    // 重查询走持久缓存：TTL 内不论被调用多少次，只真正查库一次
+    // 公开看板接口：统计类对所有访客开放（顶栏「访问数据」直接打开本页）
     if (path === '/api/admin/stats') {
       return json(await withCache(env, 'stats', STATS_TTL_MS, () => getDashboard(env)));
     }
@@ -610,6 +637,16 @@ async function handleApi(request, env, url) {
     }
     if (path === '/api/admin/lectures') {
       return json({ list: await withCache(env, 'lectures', STATS_TTL_MS, () => getLectureRanking(env, 100)) });
+    }
+
+    // 以下敏感接口（访客 IP/轨迹、反馈详情/联系信息）：必须管理员登录
+    const token = await requireAuth(env, request);
+    if (!token) return json({ error: 'unauthorized', message: '需要管理员登录' }, 401);
+
+    if (path === '/api/admin/me') return json({ ok: true });
+    if (path === '/api/admin/logout' && method === 'POST') {
+      await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+      return json({ ok: true });
     }
     if (path === '/api/admin/visitors') {
       const vid = url.searchParams.get('vid');
@@ -629,15 +666,17 @@ async function handleApi(request, env, url) {
       await invalidateCache(env, 'board'); await invalidateCache(env, 'stats');
       return json({ ok: true });
     }
-    // 管理员回复：需要管理密码（env.ADMIN_PASSWORD），保证仅管理员可回复
+    // 删除反馈（仅管理员）
+    const delMatch = path.match(/^\/api\/admin\/feedback\/(\d+)$/);
+    if (delMatch && method === 'DELETE') {
+      await deleteFeedback(env, Number(delMatch[1]));
+      await invalidateCache(env, 'board'); await invalidateCache(env, 'stats');
+      return json({ ok: true });
+    }
+    // 管理员回复：已过登录校验，直接保存
     const replyMatch = path.match(/^\/api\/admin\/feedback\/(\d+)\/reply$/);
     if (replyMatch && method === 'POST') {
-      const expected = env.ADMIN_PASSWORD || '';
-      if (!expected) return json({ error: 'no_admin_password', message: '服务端未配置管理密码' }, 500);
       const body = await readBody(request);
-      if (String(body.password || '') !== expected) {
-        return json({ error: 'bad_password', message: '管理密码错误' }, 401);
-      }
       await setFeedbackReply(env, Number(replyMatch[1]), body.reply);
       await invalidateCache(env, 'board'); await invalidateCache(env, 'stats');
       return json({ ok: true });
@@ -658,7 +697,7 @@ export default {
         status: 204,
         headers: {
           'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE',
           'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         },
       });

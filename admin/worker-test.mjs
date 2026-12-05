@@ -78,14 +78,17 @@ assert('dwell 累加 ok', r.status === 200 && r.data.ok, JSON.stringify(r.data))
 assert('dwell 缺 id → 400', (await call('POST', '/api/dwell', { vid: 'v1', dt: 5 })).status === 400);
 assert('异 vid 不能改他人 dwell(仍 ok)', (await call('POST', '/api/dwell', { vid: 'zz', id: pv1l3, dt: 10 })).status === 200);
 
-// 2. 后台免密访问：未登录也能读 stats
-assert('未登录 stats → 200(免密)', (await call('GET', '/api/admin/stats')).status === 200);
+// 2. 公开看板：未登录也能读 stats
+assert('未登录 stats → 200(公开)', (await call('GET', '/api/admin/stats')).status === 200);
 
-// 3. 登录（免密模式：任意口令都返回 token）
+// 3. 登录：错口令拒绝，正确口令发 token；敏感接口必须带 token
+assert('口令错误 → 401', (await call('POST', '/api/admin/login', { password: 'wrong' })).status === 401);
 r = await call('POST', '/api/admin/login', { password: 'fuyao' });
 assert('登录返回 token', r.status === 200 && r.data && r.data.token, JSON.stringify(r.data));
 const token = r.data.token;
-assert('任意口令也返回 token(免密)', (await call('POST', '/api/admin/login', { password: 'wrong' })).status === 200);
+assert('未带 token 读访客明细 → 401', (await call('GET', '/api/admin/visitors?limit=5')).status === 401);
+assert('未带 token 读反馈 → 401', (await call('GET', '/api/admin/feedback?status=all')).status === 401);
+assert('伪造 token → 401', (await call('GET', '/api/admin/visitors?limit=5', null, 'deadbeef')).status === 401);
 
 // 4. 统计
 r = await call('GET', '/api/admin/stats', null, token);
@@ -144,10 +147,10 @@ const b0 = r.data.list.find((x) => x.id === fid);
 assert('留言板含该留言内容', b0 && b0.content === '测试反馈', JSON.stringify(b0));
 assert('留言板不含 contact/vid/ua/ip', b0 && !('contact' in b0) && !('vid' in b0) && !('ua' in b0) && !('ip' in b0), Object.keys(b0 || {}).join(','));
 
-// 8.3 管理员回复：密码错误拒绝，正确密码成功，且回复公开可见
-assert('回复-密码错误 → 401', (await call('POST', `/api/admin/feedback/${fid}/reply`, { password: 'wrong', reply: 'x' })).status === 401);
-r = await call('POST', `/api/admin/feedback/${fid}/reply`, { password: 'fuyao', reply: '已收到，会尽快修复。' });
-assert('回复-正确密码 → 200', r.status === 200 && r.data.ok, JSON.stringify(r.data));
+// 8.3 管理员回复：必须登录；登录后回复直接生效，且回复公开可见
+assert('未登录回复 → 401', (await call('POST', `/api/admin/feedback/${fid}/reply`, { reply: 'x' })).status === 401);
+r = await call('POST', `/api/admin/feedback/${fid}/reply`, { reply: '已收到，会尽快修复。' }, token);
+assert('登录后回复 → 200', r.status === 200 && r.data.ok, JSON.stringify(r.data));
 r = await call('GET', '/api/board');
 const b1 = r.data.list.find((x) => x.id === fid);
 assert('回复已公开显示', b1 && b1.reply === '已收到，会尽快修复。', JSON.stringify(b1));
@@ -156,10 +159,18 @@ r = await call('GET', '/api/admin/feedback?status=all', null, token);
 const a1 = r.data.list.find((x) => x.id === fid);
 assert('回复后自动标记 done', a1 && a1.status === 'done', JSON.stringify(a1));
 
+// 8.4 删除反馈（仅管理员）：删除后公开留言板也不再显示
+assert('删除需登录 → 401', (await call('DELETE', `/api/admin/feedback/${fid}`, null, null)).status === 401);
+assert('删除 ok', (await call('DELETE', `/api/admin/feedback/${fid}`, null, token)).status === 200);
+r = await call('GET', '/api/board');
+const b2 = r.data.list.find((x) => x.id === fid);
+assert('删除后留言板不再显示', !b2, JSON.stringify(b2));
+
 // 9. me / logout
 assert('me ok', (await call('GET', '/api/admin/me', null, token)).status === 200);
 assert('logout ok', (await call('POST', '/api/admin/logout', null, token)).status === 200);
-assert('登出后 stats 仍可读(免密)', (await call('GET', '/api/admin/stats', null, token)).status === 200);
+assert('登出后 stats 仍可读(公开)', (await call('GET', '/api/admin/stats', null, token)).status === 200);
+assert('登出后访客明细 → 401', (await call('GET', '/api/admin/visitors?limit=5', null, token)).status === 401);
 
 // 10. 路由
 const admin = await call('GET', '/admin');

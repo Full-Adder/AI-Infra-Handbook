@@ -48,8 +48,8 @@ ADMIN_PASSWORD=你的口令 PORT=8787 node server.js
 > - 写留言、管理员回复、改状态会立即清掉相关缓存，留言板和待处理数不会滞后。`visitors.last_seen/first_seen/visit_count` 与 `pageviews(ts, vid, dwell)` 均已建索引。
 
 | 每讲热度 | 按 `/l/讲号` 的浏览量排行 + 平均停留时长，可看哪些讲最受欢迎、哪几讲大家停留最久 |
-| 访客明细 | 匿名 ID 列表（IP/首访/最近/回访次数/浏览量/停留），点一行展开浏览轨迹（含每页停留） |
-| 反馈意见（公开留言板） | 用户通过 `/feedback` 提交的留言，所有人可见内容和管理员逐条回复；回复需校验 `ADMIN_PASSWORD`，可标记 处理/忽略/重置。公开的 `/api/board` 不返回联系方式、IP、UA、`vid` |
+| 访客明细 | 匿名 ID 列表（IP/首访/最近/回访次数/浏览量/停留），点一行展开浏览轨迹（含每页停留）。**需管理员登录**，访客看不到（登录入口在页面右下角） |
+| 反馈意见（后台管理） | 用户通过 `/feedback` 提交的留言，含联系方式/IP/状态，可标记 处理/忽略/重置，逐条回复。**需管理员登录**；访客在后台看不到该标签。公开的 `/api/board` 仍可读（只返回可公开字段），网站「留言板」页与顶栏入口用 |
 | PDF电子书下载 | 顶栏「全文PDF」点击次数（累计 + 今日 `today`）。累计值含 `PDF_DOWNLOAD_BASE` = 300 的历史补偿基数（统计上线前的下载未被记录），今日下载为当天真实上报数。走独立的 `/api/admin/pdfstats`（3 分钟缓存），不混入访问 PV/UV；前台点击时上报 `/api/pdfdl` |
 
 > **停留时长**：前端页面加载后每 60 秒心跳上报一次 `/api/dwell`（离开/切后台时补发剩余时长），只计“页面可见”的时间。上报的是距上次心跳的真实秒数，放宽间隔不影响累计值，但 D1 写入次数降到原来的 1/3。后端在 `pageviews.dwell` 列累加秒数，热度/总览/访客明细都带 `dwell`（总秒）与 `avgDwell`（平均秒）。
@@ -60,7 +60,9 @@ ADMIN_PASSWORD=你的口令 PORT=8787 node server.js
   - `POST /api/track` — 上报一次浏览，body `{ vid, path, title }` → `{ ok, id }`（`id` 为本次 pageview，供停留心跳用）；服务端另取客户端 IP（有 `X-Forwarded-For`/`X-Real-IP` 则优先，适合放 nginx/CDN 反代后）
   - `POST /api/dwell` — 停留心跳，body `{ vid, id, dt }`，把 `dt` 秒累加到该访客自己那条 pageview 的 `dwell`（防止刷别人）
   - `POST /api/feedback` — 提交反馈，body `{ vid, kind, content, page, contact }`
-- 后台（需 `Authorization: Bearer <token>`，先 `POST /api/admin/login` 拿 token）
+- 后台（除下述公开看板接口外，需 `Authorization: Bearer <token>`，先 `POST /api/admin/login` 用口令换 token）
+  - 公开看板（免登录，顶栏「访问数据」直接可见）：`stats`、`presence`、`pdfstats`、`lectures`
+  - 需登录：`POST /api/admin/login`、`me`、`logout`、`GET /api/admin/visitors[?vid=]`、`GET /api/admin/feedback[?status=]`、`POST /api/admin/feedback/:id`、`POST /api/admin/feedback/:id/reply`、`DELETE /api/admin/feedback/:id`
   - `POST /api/admin/login` — body `{ password }` → `{ token }`
   - `GET /api/admin/stats` — 总览 + 走势
   - `GET /api/admin/lectures` — 讲热度

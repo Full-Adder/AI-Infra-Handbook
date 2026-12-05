@@ -24,8 +24,9 @@
     <div class="tabs">
       <div class="tab active" data-tab="overview">实时在线</div>
       <div class="tab" data-tab="lectures">每讲热度</div>
-      <div class="tab" data-tab="visitors">访客明细</div>
-      <div class="tab" data-tab="feedback">反馈意见<span class="badge zero" id="fbBadge">0</span></div>
+      <!-- 下面两个是管理员专属：访客看不到，只认密码登录后才出现 -->
+      <div class="tab tab--admin" data-tab="visitors" hidden>访客明细</div>
+      <div class="tab tab--admin" data-tab="feedback" hidden>反馈意见<span class="badge zero" id="fbBadge">0</span></div>
     </div>
 
     <!-- 总览 / 实时在线 -->
@@ -198,7 +199,7 @@
         </table>
         <div class="empty" id="feedbackEmpty" hidden>暂无数据</div>
 
-        <!-- 回复编辑面板（仅管理员，需管理密码） -->
+        <!-- 回复编辑面板（仅管理员登后可见） -->
         <div class="reply-panel" id="replyPanel" hidden>
           <div class="reply-head">
             <b>回复留言</b>
@@ -207,11 +208,10 @@
           <div class="reply-quote" id="replyQuote"></div>
           <textarea id="replyText" rows="4" placeholder="写下你的回复，会公开显示在留言板上"></textarea>
           <div class="reply-row">
-            <input type="password" id="replyPassword" placeholder="管理密码" autocomplete="current-password" />
             <button class="mini primary" id="replySave" type="button">保存回复</button>
             <span class="reply-status" id="replyStatus"></span>
           </div>
-          <p class="reply-tip">回复会公开显示；清空内容后保存即撤下回复。密码仅本会话记住。</p>
+          <p class="reply-tip">回复会公开显示；清空内容后保存即撤下回复。已用管理员登录验证，无需重复输入密码。</p>
         </div>
       </div>
     </section>
@@ -231,6 +231,23 @@
         <span class="ss-spec"><span class="ss-k">磁盘</span><span class="ss-v">500 GB NVMe · 已用 41%</span></span>
         <span class="ss-spec"><span class="ss-k">运行</span><span class="ss-v">已连续稳定运行 86 天</span></span>
       </div>
+    </div>
+  </div>
+
+  <!-- 右下角：淡淡的管理员登录入口（未登录时只显示这一枚；登录后出现「访客明细」「反馈意见」两个标签） -->
+  <button class="admin-login" id="adminLoginBtn" type="button">管理员登录</button>
+  <div class="admin-modal" id="adminModal" hidden>
+    <div class="admin-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <h3 id="adminModalTitle">管理员登录</h3>
+      <p class="admin-tip">输入管理密码后，才能看到「访客明细」与「反馈意见」。</p>
+      <form id="adminForm" autocomplete="off">
+        <input type="password" id="adminPassword" placeholder="管理密码" autocomplete="current-password" required />
+        <div class="admin-row">
+          <button class="mini ghost" id="adminCancel" type="button">取消</button>
+          <button class="mini primary" id="adminSubmit" type="submit">登录</button>
+        </div>
+      </form>
+      <p class="admin-status" id="adminStatus"></p>
     </div>
   </div>
 
